@@ -1,6 +1,4 @@
-<?php
-use function Livewire\Volt\{state};
-?>
+<?php new class extends \Livewire\Component {}; ?>
 
 <x-layouts::app :title="__('Kasir - Riwayat Transaksi')">
     <flux:heading size="xl">Riwayat Transaksi</flux:heading>

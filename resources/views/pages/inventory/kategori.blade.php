@@ -1,6 +1,4 @@
-<?php
-use function Livewire\Volt\{state};
-?>
+<?php new class extends \Livewire\Component {}; ?>
 
 <x-layouts::app :title="__('Inventory - Kategori')">
     <flux:heading size="xl">Kelola Kategori</flux:heading>
