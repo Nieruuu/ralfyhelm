@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ProductStock extends Model
 {
+    protected $table = 'product_stock';
+
     protected $fillable = ['product_id', 'store_id', 'quantity'];
 
     public function product(): BelongsTo
