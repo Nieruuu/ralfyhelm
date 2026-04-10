@@ -254,7 +254,7 @@ new class extends Component {
 
     {{-- Receipt Modal --}}
     @if ($this->selectedTransaction)
-        <flux:modal name="receipt-modal" class="max-w-sm">
+        <flux:modal name="receipt-modal" class="max-w-sm w-[calc(100%-2rem)] mx-4">
             <div id="receipt-content" class="bg-white text-black p-6 font-mono text-sm">
                 {{-- Header Toko --}}
                 <div class="text-center mb-4">

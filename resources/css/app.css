@@ -64,3 +64,46 @@ select:focus[data-flux-control] {
 /* \[:where(&)\]:size-4 {
     @apply size-4;
 } */
+
+/* ========================================
+   MODAL BACKDROP - Enhanced dark overlay
+   ======================================== */
+
+/* Dark backdrop for dialog modal */
+[data-flux-modal] dialog::backdrop {
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+}
+
+/* Even darker in dark mode */
+.dark [data-flux-modal] dialog::backdrop {
+    background: rgba(0, 0, 0, 0.75);
+}
+
+/* Animation for backdrop */
+[data-flux-modal] dialog[open]::backdrop {
+    animation: modal-backdrop-fade 0.2s ease-out;
+}
+
+@keyframes modal-backdrop-fade {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* Highlight modal content */
+[data-flux-modal] [data-flux-modal-content] {
+    box-shadow: 
+        0 25px 50px -12px rgba(0, 0, 0, 0.35),
+        0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+}
+
+/* Stronger shadow in dark mode */
+.dark [data-flux-modal] [data-flux-modal-content] {
+    box-shadow: 
+        0 25px 50px -12px rgba(0, 0, 0, 0.7),
+        0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+}
