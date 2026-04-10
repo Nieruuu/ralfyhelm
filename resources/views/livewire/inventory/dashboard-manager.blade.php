@@ -42,8 +42,9 @@ new class extends Component {
     {
         return Product::select('products.*')
             ->join('transaction_items', 'products.id', '=', 'transaction_items.product_id')
+            ->join('transactions', 'transaction_items.transaction_id', '=', 'transactions.id')
             ->selectRaw('SUM(transaction_items.quantity) as total_sold')
-            ->whereDate('transaction_items.created_at', '>=', now()->subDays(30))
+            ->whereDate('transactions.created_at', '>=', now()->subDays(30))
             ->groupBy('products.id')
             ->orderByDesc('total_sold')
             ->limit(5)
