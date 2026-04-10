@@ -37,7 +37,6 @@ new class extends Component {
     public function create(): void
     {
         $this->resetForm();
-        Flux::modal('kategori-form');
     }
 
     public function edit(int $id): void
@@ -46,7 +45,6 @@ new class extends Component {
         $this->editingId = $category->id;
         $this->name = $category->name;
         $this->description = $category->description ?? '';
-        Flux::modal('kategori-form');
     }
 
     public function save(): void
@@ -64,7 +62,7 @@ new class extends Component {
             Flux::toast(variant: 'success', text: 'Kategori berhasil ditambahkan.');
         }
 
-        Flux::modals()->close();
+        $this->dispatch('modal-close', name: 'kategori-form');
         $this->resetForm();
         unset($this->categories);
     }
@@ -74,7 +72,6 @@ new class extends Component {
         $category = Category::findOrFail($id);
         $this->deletingId = $category->id;
         $this->deletingName = $category->name;
-        Flux::modal('kategori-delete');
     }
 
     public function delete(): void
@@ -83,13 +80,13 @@ new class extends Component {
 
         if ($category->products_count > 0) {
             Flux::toast(variant: 'danger', text: "Kategori \"{$category->name}\" tidak bisa dihapus karena masih memiliki {$category->products_count} produk.");
-            Flux::modals()->close();
+            $this->dispatch('modal-close', name: 'kategori-delete');
             return;
         }
 
         $category->delete();
         Flux::toast(variant: 'success', text: 'Kategori berhasil dihapus.');
-        Flux::modals()->close();
+        $this->dispatch('modal-close', name: 'kategori-delete');
         $this->deletingId = null;
         $this->deletingName = '';
         unset($this->categories);
@@ -108,10 +105,17 @@ new class extends Component {
     {{-- Header + Search + Add Button --}}
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex-1 max-w-sm">
-            <flux:input wire:model.live.debounce.300ms="search" placeholder="Cari kategori..." icon="magnifying-glass" />
+            <flux:input wire:model.live.debounce.300ms="search" placeholder="Cari kategori...">
+                <x-slot name="leading">
+                    <flux:icon.magnifying-glass class="size-4 text-zinc-400" />
+                </x-slot>
+            </flux:input>
         </div>
-        <flux:button variant="primary" icon="plus" wire:click="create">
-            Tambah Kategori
+        <flux:button variant="primary" x-on:click="$dispatch('modal-show', { name: 'kategori-form' }); $wire.create()">
+            <div class="flex items-center gap-2">
+                <flux:icon.plus class="size-4" />
+                <span>Tambah Kategori</span>
+            </div>
         </flux:button>
     </div>
 
@@ -134,9 +138,22 @@ new class extends Component {
                             <flux:badge size="sm" variant="pill">{{ $category->products_count }}</flux:badge>
                         </flux:table.cell>
                         <flux:table.cell>
-                            <div class="flex items-center gap-1">
-                                <flux:button variant="ghost" size="sm" icon="pencil" wire:click="edit({{ $category->id }})" />
-                                <flux:button variant="ghost" size="sm" icon="trash" wire:click="confirmDelete({{ $category->id }})" class="text-red-500 hover:text-red-700" />
+                            <div class="flex items-center gap-2">
+                                <flux:button 
+                                    variant="ghost" 
+                                    size="sm" 
+                                    x-on:click="$dispatch('modal-show', { name: 'kategori-form' }); $wire.edit({{ $category->id }})"
+                                >
+                                    <flux:icon.pencil class="size-4" />
+                                </flux:button>
+                                <flux:button 
+                                    variant="ghost" 
+                                    size="sm" 
+                                    class="text-red-500 hover:text-red-700"
+                                    x-on:click="$dispatch('modal-show', { name: 'kategori-delete' }); $wire.confirmDelete({{ $category->id }})"
+                                >
+                                    <flux:icon.trash class="size-4" />
+                                </flux:button>
                             </div>
                         </flux:table.cell>
                     </flux:table.row>
@@ -172,7 +189,7 @@ new class extends Component {
 
             <div class="flex justify-end gap-2">
                 <flux:modal.close>
-                    <flux:button variant="ghost">Batal</flux:button>
+                    <flux:button variant="ghost" type="button">Batal</flux:button>
                 </flux:modal.close>
                 <flux:button variant="primary" type="submit">
                     {{ $editingId ? 'Update' : 'Simpan' }}
@@ -194,7 +211,7 @@ new class extends Component {
 
             <div class="flex justify-end gap-2">
                 <flux:modal.close>
-                    <flux:button variant="ghost">Batal</flux:button>
+                    <flux:button variant="ghost" type="button">Batal</flux:button>
                 </flux:modal.close>
                 <flux:button variant="danger" wire:click="delete">Hapus</flux:button>
             </div>
