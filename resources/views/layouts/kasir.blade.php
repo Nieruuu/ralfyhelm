@@ -24,6 +24,22 @@
 
             <flux:spacer />
 
+            {{-- Tombol Kembali ke Dashboard (hanya untuk Admin) --}}
+            @if(auth()->user()->hasRole(['admin', 'owner']))
+                <flux:navbar class="me-1.5 space-x-0.5 rtl:space-x-reverse py-0! max-lg:hidden">
+                    <flux:button 
+                        variant="ghost" 
+                        size="sm" 
+                        :href="route('inventory.dashboard')" 
+                        wire:navigate
+                        class="flex items-center gap-2"
+                    >
+                        <flux:icon.arrow-left class="size-4" />
+                        <span>Ke Dashboard</span>
+                    </flux:button>
+                </flux:navbar>
+            @endif
+
             <flux:navbar class="me-1.5 space-x-0.5 rtl:space-x-reverse py-0!">
                 <flux:text class="max-lg:hidden text-sm text-zinc-500 dark:text-zinc-400">
                     {{ auth()->user()->store?->name ?? '-' }}
@@ -47,6 +63,13 @@
                     </div>
 
                     <flux:menu.separator />
+
+                    {{-- Menu Dashboard (hanya untuk Admin) --}}
+                    @if(auth()->user()->hasRole(['admin', 'owner']))
+                        <flux:menu.item :href="route('inventory.dashboard')" icon="home" wire:navigate>
+                            Dashboard Inventory
+                        </flux:menu.item>
+                    @endif
 
                     <flux:menu.item :href="route('profile.edit')" icon="cog" wire:navigate>
                         {{ __('Settings') }}
@@ -76,6 +99,15 @@
             </flux:sidebar.header>
 
             <flux:sidebar.nav>
+                {{-- Menu Dashboard (hanya untuk Admin) --}}
+                @if(auth()->user()->hasRole(['admin', 'owner']))
+                    <flux:sidebar.group heading="Admin">
+                        <flux:sidebar.item icon="arrow-left" :href="route('inventory.dashboard')" wire:navigate>
+                            Kembali ke Dashboard
+                        </flux:sidebar.item>
+                    </flux:sidebar.group>
+                @endif
+
                 <flux:sidebar.group heading="Menu Kasir">
                     <flux:sidebar.item icon="shopping-cart" :href="route('kasir.pos')" :current="request()->routeIs('kasir.pos')" wire:navigate>
                         Transaksi
