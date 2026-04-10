@@ -16,8 +16,6 @@ new class extends Component {
     public string $name = '';
     public string $description = '';
 
-    public bool $showModal = false;
-    public bool $showDeleteModal = false;
     public ?int $deletingId = null;
     public string $deletingName = '';
 
@@ -39,7 +37,7 @@ new class extends Component {
     public function create(): void
     {
         $this->resetForm();
-        $this->showModal = true;
+        Flux::modal('kategori-form');
     }
 
     public function edit(int $id): void
@@ -48,28 +46,25 @@ new class extends Component {
         $this->editingId = $category->id;
         $this->name = $category->name;
         $this->description = $category->description ?? '';
-        $this->showModal = true;
+        Flux::modal('kategori-form');
     }
 
     public function save(): void
     {
-        $rules = [
+        $validated = $this->validate([
             'name' => 'required|string|max:100|unique:categories,name,' . $this->editingId,
             'description' => 'nullable|string',
-        ];
-
-        $validated = $this->validate($rules);
+        ]);
 
         if ($this->editingId) {
-            $category = Category::findOrFail($this->editingId);
-            $category->update($validated);
+            Category::findOrFail($this->editingId)->update($validated);
             Flux::toast(variant: 'success', text: 'Kategori berhasil diupdate.');
         } else {
             Category::create($validated);
             Flux::toast(variant: 'success', text: 'Kategori berhasil ditambahkan.');
         }
 
-        $this->showModal = false;
+        Flux::modals()->close();
         $this->resetForm();
         unset($this->categories);
     }
@@ -79,7 +74,7 @@ new class extends Component {
         $category = Category::findOrFail($id);
         $this->deletingId = $category->id;
         $this->deletingName = $category->name;
-        $this->showDeleteModal = true;
+        Flux::modal('kategori-delete');
     }
 
     public function delete(): void
@@ -88,13 +83,13 @@ new class extends Component {
 
         if ($category->products_count > 0) {
             Flux::toast(variant: 'danger', text: "Kategori \"{$category->name}\" tidak bisa dihapus karena masih memiliki {$category->products_count} produk.");
-            $this->showDeleteModal = false;
+            Flux::modals()->close();
             return;
         }
 
         $category->delete();
         Flux::toast(variant: 'success', text: 'Kategori berhasil dihapus.');
-        $this->showDeleteModal = false;
+        Flux::modals()->close();
         $this->deletingId = null;
         $this->deletingName = '';
         unset($this->categories);
@@ -165,7 +160,7 @@ new class extends Component {
     </div>
 
     {{-- Create/Edit Modal --}}
-    <flux:modal name="kategori-form" :show="$showModal" class="max-w-lg" @close="$set('showModal', false)">
+    <flux:modal name="kategori-form" class="max-w-lg">
         <form wire:submit="save" class="space-y-6">
             <div>
                 <flux:heading size="lg">{{ $editingId ? 'Edit Kategori' : 'Tambah Kategori' }}</flux:heading>
@@ -176,7 +171,9 @@ new class extends Component {
             <flux:textarea wire:model="description" label="Deskripsi" placeholder="Deskripsi kategori (opsional)" rows="3" />
 
             <div class="flex justify-end gap-2">
-                <flux:button variant="ghost" wire:click="$set('showModal', false)">Batal</flux:button>
+                <flux:modal.close>
+                    <flux:button variant="ghost">Batal</flux:button>
+                </flux:modal.close>
                 <flux:button variant="primary" type="submit">
                     {{ $editingId ? 'Update' : 'Simpan' }}
                 </flux:button>
@@ -185,7 +182,7 @@ new class extends Component {
     </flux:modal>
 
     {{-- Delete Confirmation Modal --}}
-    <flux:modal name="kategori-delete" :show="$showDeleteModal" class="max-w-md" @close="$set('showDeleteModal', false)">
+    <flux:modal name="kategori-delete" class="max-w-md">
         <div class="space-y-6">
             <div>
                 <flux:heading size="lg">Hapus Kategori</flux:heading>
@@ -196,7 +193,9 @@ new class extends Component {
             </div>
 
             <div class="flex justify-end gap-2">
-                <flux:button variant="ghost" wire:click="$set('showDeleteModal', false)">Batal</flux:button>
+                <flux:modal.close>
+                    <flux:button variant="ghost">Batal</flux:button>
+                </flux:modal.close>
                 <flux:button variant="danger" wire:click="delete">Hapus</flux:button>
             </div>
         </div>
