@@ -38,6 +38,11 @@ class Product extends Model
         return $this->hasMany(ProductStock::class);
     }
 
+    public function productStocks(): HasMany
+    {
+        return $this->hasMany(ProductStock::class);
+    }
+
     public function transactionItems(): HasMany
     {
         return $this->hasMany(TransactionItem::class);
