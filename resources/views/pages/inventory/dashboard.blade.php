@@ -1,7 +1,8 @@
 <x-layouts::inventory :title="__('Inventory - Dashboard')">
-    <flux:heading size="xl">Dashboard Inventory</flux:heading>
-    <flux:subheading>Ringkasan penjualan dan stok toko</flux:subheading>
-    <div class="mt-6 rounded-xl border border-neutral-200 p-8 text-center text-neutral-500 dark:border-neutral-700">
-        Coming soon — dashboard inventory
+    <flux:heading size="xl">Dashboard</flux:heading>
+    <flux:subheading>Ringkasan aktivitas toko hari ini</flux:subheading>
+
+    <div class="mt-6">
+        <livewire:inventory.dashboard-manager />
     </div>
 </x-layouts::inventory>
