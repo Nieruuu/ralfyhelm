@@ -1,5 +1,3 @@
-<?php new class extends \Livewire\Component {}; ?>
-
 <x-layouts::kasir :title="__('Kasir - Riwayat Transaksi')">
     <flux:heading size="xl">Riwayat Transaksi</flux:heading>
     <flux:subheading>Riwayat transaksi Anda</flux:subheading>

@@ -1,5 +1,3 @@
-<?php new class extends \Livewire\Component {}; ?>
-
 <x-layouts::inventory :title="__('Inventory - Kategori')">
     <flux:heading size="xl">Kelola Kategori</flux:heading>
     <flux:subheading>CRUD kategori produk</flux:subheading>

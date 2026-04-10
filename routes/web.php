@@ -16,19 +16,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 // Kasir routes — auth only
 Route::middleware(['auth', 'verified'])->prefix('kasir')->name('kasir.')->group(function () {
-    Route::livewire('/', 'pages::kasir.pos')->name('pos');
-    Route::livewire('/riwayat', 'pages::kasir.riwayat')->name('riwayat');
+    Route::view('/', 'pages.kasir.pos')->name('pos');
+    Route::view('/riwayat', 'pages.kasir.riwayat')->name('riwayat');
 });
 
 // Inventory routes — auth + admin only
 Route::middleware(['auth', 'verified', 'role:admin'])->prefix('inventory')->name('inventory.')->group(function () {
-    Route::livewire('/', 'pages::inventory.dashboard')->name('dashboard');
-    Route::livewire('/produk', 'pages::inventory.produk')->name('produk');
-    Route::livewire('/kategori', 'pages::inventory.kategori')->name('kategori');
-    Route::livewire('/stok-masuk', 'pages::inventory.stok-masuk')->name('stok-masuk');
-    Route::livewire('/pergerakan-stok', 'pages::inventory.pergerakan-stok')->name('pergerakan-stok');
-    Route::livewire('/pengguna', 'pages::inventory.pengguna')->name('pengguna');
-    Route::livewire('/pengaturan', 'pages::inventory.pengaturan')->name('pengaturan');
+    Route::view('/', 'pages.inventory.dashboard')->name('dashboard');
+    Route::view('/produk', 'pages.inventory.produk')->name('produk');
+    Route::view('/kategori', 'pages.inventory.kategori')->name('kategori');
+    Route::view('/stok-masuk', 'pages.inventory.stok-masuk')->name('stok-masuk');
+    Route::view('/pergerakan-stok', 'pages.inventory.pergerakan-stok')->name('pergerakan-stok');
+    Route::view('/pengguna', 'pages.inventory.pengguna')->name('pengguna');
+    Route::view('/pengaturan', 'pages.inventory.pengaturan')->name('pengaturan');
 });
 
 require __DIR__.'/settings.php';
