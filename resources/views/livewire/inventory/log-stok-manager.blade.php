@@ -1,0 +1,277 @@
+<?php
+
+use App\Models\Product;
+use App\Models\StockMovement;
+use App\Models\Store;
+use Flux\Flux;
+use Livewire\Attributes\Computed;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+new class extends Component {
+    use WithPagination;
+
+    public string $search = '';
+    public ?string $filterType = null;
+    public ?int $filterStore = null;
+    public ?int $filterProduct = null;
+    public ?string $filterDateFrom = null;
+    public ?string $filterDateTo = null;
+
+    public function updatedSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedFilterType(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedFilterStore(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedFilterProduct(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedFilterDateFrom(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedFilterDateTo(): void
+    {
+        $this->resetPage();
+    }
+
+    public function clearFilters(): void
+    {
+        $this->search = '';
+        $this->filterType = null;
+        $this->filterStore = null;
+        $this->filterProduct = null;
+        $this->filterDateFrom = null;
+        $this->filterDateTo = null;
+        $this->resetPage();
+    }
+
+    #[Computed]
+    public function movements()
+    {
+        return StockMovement::query()
+            ->with(['product', 'store', 'user'])
+            ->when($this->search, fn ($q) => $q->whereHas('product', function ($query) {
+                $query->where('name', 'like', "%{$this->search}%")
+                    ->orWhere('sku', 'like', "%{$this->search}%");
+            }))
+            ->when($this->filterType, fn ($q) => $q->where('type', $this->filterType))
+            ->when($this->filterStore, fn ($q) => $q->where('store_id', $this->filterStore))
+            ->when($this->filterProduct, fn ($q) => $q->where('product_id', $this->filterProduct))
+            ->when($this->filterDateFrom, fn ($q) => $q->whereDate('created_at', '>=', $this->filterDateFrom))
+            ->when($this->filterDateTo, fn ($q) => $q->whereDate('created_at', '<=', $this->filterDateTo))
+            ->orderBy('created_at', 'desc')
+            ->paginate(20);
+    }
+
+    #[Computed]
+    public function stores()
+    {
+        return Store::orderBy('name')->get(['id', 'name']);
+    }
+
+    #[Computed]
+    public function products()
+    {
+        return Product::orderBy('name')->get(['id', 'name', 'sku']);
+    }
+
+    public function getTypeLabel(string $type): string
+    {
+        return match ($type) {
+            'in' => 'Masuk',
+            'out' => 'Keluar',
+            'adjustment' => 'Penyesuaian',
+            default => $type,
+        };
+    }
+
+    public function getTypeColor(string $type): string
+    {
+        return match ($type) {
+            'in' => 'green',
+            'out' => 'red',
+            'adjustment' => 'yellow',
+            default => 'zinc',
+        };
+    }
+
+    public function getTypeIcon(string $type): string
+    {
+        return match ($type) {
+            'in' => 'arrow-down',
+            'out' => 'arrow-up',
+            'adjustment' => 'arrows-up-down',
+            default => 'minus',
+        };
+    }
+}; ?>
+
+<div>
+    {{-- Filters --}}
+    <flux:card class="mb-6">
+        <div class="space-y-4">
+            <div class="flex flex-col sm:flex-row gap-4">
+                {{-- Search --}}
+                <div class="flex-1">
+                    <flux:input wire:model.live.debounce.300ms="search" placeholder="Cari produk (nama/SKU)...">
+                        <x-slot name="leading">
+                            <flux:icon.magnifying-glass class="size-4 text-zinc-400" />
+                        </x-slot>
+                    </flux:input>
+                </div>
+                
+                {{-- Filter Type --}}
+                <div class="w-full sm:w-40">
+                    <flux:select wire:model.live="filterType">
+                        <option value="">Semua Tipe</option>
+                        <option value="in">Masuk</option>
+                        <option value="out">Keluar</option>
+                        <option value="adjustment">Penyesuaian</option>
+                    </flux:select>
+                </div>
+
+                {{-- Filter Store --}}
+                <div class="w-full sm:w-48">
+                    <flux:select wire:model.live="filterStore">
+                        <option value="">Semua Cabang</option>
+                        @foreach ($this->stores as $store)
+                            <option value="{{ $store->id }}">{{ $store->name }}</option>
+                        @endforeach
+                    </flux:select>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-4">
+                {{-- Filter Product --}}
+                <div class="w-full sm:w-64">
+                    <flux:select wire:model.live="filterProduct">
+                        <option value="">Semua Produk</option>
+                        @foreach ($this->products as $product)
+                            <option value="{{ $product->id }}">{{ $product->name }}</option>
+                        @endforeach
+                    </flux:select>
+                </div>
+
+                {{-- Date From --}}
+                <div class="w-full sm:w-40">
+                    <flux:input wire:model.live="filterDateFrom" type="date" placeholder="Dari tanggal" />
+                </div>
+
+                {{-- Date To --}}
+                <div class="w-full sm:w-40">
+                    <flux:input wire:model.live="filterDateTo" type="date" placeholder="Sampai tanggal" />
+                </div>
+
+                {{-- Clear Filters --}}
+                <div>
+                    <flux:button type="button" variant="ghost" size="sm" wire:click="clearFilters">
+                        <flux:icon.x-mark class="size-4" />
+                    </flux:button>
+                </div>
+            </div>
+        </div>
+    </flux:card>
+
+    {{-- Table --}}
+    <flux:table>
+        <flux:table.columns>
+            <flux:table.column>Tanggal</flux:table.column>
+            <flux:table.column>Tipe</flux:table.column>
+            <flux:table.column>Produk</flux:table.column>
+            <flux:table.column>Cabang</flux:table.column>
+            <flux:table.column>Qty</flux:table.column>
+            <flux:table.column>Referensi</flux:table.column>
+            <flux:table.column>Oleh</flux:table.column>
+            <flux:table.column>Catatan</flux:table.column>
+        </flux:table.columns>
+
+        <flux:table.rows>
+            @forelse ($this->movements as $movement)
+                <flux:table.row :key="$movement->id">
+                    {{-- Tanggal --}}
+                    <flux:table.cell>
+                        <div class="text-sm">{{ $movement->created_at->format('d M Y') }}</div>
+                        <div class="text-xs text-zinc-500">{{ $movement->created_at->format('H:i') }}</div>
+                    </flux:table.cell>
+                    
+                    {{-- Tipe --}}
+                    <flux:table.cell>
+                        <flux:badge 
+                            size="sm" 
+                            :color="$this->getTypeColor($movement->type)"
+                            class="flex items-center gap-1"
+                        >
+                            <flux:icon :name="$this->getTypeIcon($movement->type)" class="size-3" />
+                            {{ $this->getTypeLabel($movement->type) }}
+                        </flux:badge>
+                    </flux:table.cell>
+                    
+                    {{-- Produk --}}
+                    <flux:table.cell>
+                        <div class="font-medium">{{ $movement->product->name }}</div>
+                        <div class="text-xs text-zinc-500">{{ $movement->product->sku }}</div>
+                    </flux:table.cell>
+                    
+                    {{-- Cabang --}}
+                    <flux:table.cell>{{ $movement->store->name }}</flux:table.cell>
+                    
+                    {{-- Quantity --}}
+                    <flux:table.cell>
+                        <span class="font-mono font-medium {{ $movement->type === 'out' ? 'text-red-600' : 'text-green-600' }}">
+                            {{ $movement->type === 'out' ? '-' : '+' }}{{ $movement->quantity }}
+                        </span>
+                    </flux:table.cell>
+                    
+                    {{-- Referensi --}}
+                    <flux:table.cell>
+                        @if ($movement->reference)
+                            <code class="text-xs bg-zinc-100 dark:bg-zinc-800 px-2 py-1 rounded">{{ $movement->reference }}</code>
+                        @else
+                            <span class="text-zinc-400">-</span>
+                        @endif
+                    </flux:table.cell>
+                    
+                    {{-- Oleh --}}
+                    <flux:table.cell>
+                        <div class="text-sm">{{ $movement->user->name }}</div>
+                    </flux:table.cell>
+                    
+                    {{-- Catatan --}}
+                    <flux:table.cell>
+                        <div class="text-sm truncate max-w-xs" title="{{ $movement->note }}">
+                            {{ $movement->note ?: '-' }}
+                        </div>
+                    </flux:table.cell>
+                </flux:table.row>
+            @empty
+                <flux:table.row>
+                    <flux:table.cell colspan="8" class="text-center text-zinc-500 py-8">
+                        @if ($search || $filterType || $filterStore || $filterProduct || $filterDateFrom || $filterDateTo)
+                            Tidak ada data yang cocok dengan filter
+                        @else
+                            Belum ada pergerakan stok. Silakan tambah stok masuk terlebih dahulu.
+                        @endif
+                    </flux:table.cell>
+                </flux:table.row>
+            @endforelse
+        </flux:table.rows>
+    </flux:table>
+
+    <div class="mt-4">
+        {{ $this->movements->links() }}
+    </div>
+</div>

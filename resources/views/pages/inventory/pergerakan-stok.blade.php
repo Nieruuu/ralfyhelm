@@ -1,7 +1,8 @@
-<x-layouts::inventory :title="__('Inventory - Pergerakan Stok')">
+<x-layouts::inventory :title="__('Inventory - Log Stok')">
     <flux:heading size="xl">Log Pergerakan Stok</flux:heading>
-    <flux:subheading>Audit trail semua pergerakan stok</flux:subheading>
-    <div class="mt-6 rounded-xl border border-neutral-200 p-8 text-center text-neutral-500 dark:border-neutral-700">
-        Coming soon — halaman log pergerakan stok
+    <flux:subheading>Riwayat semua transaksi stok masuk, keluar, dan penyesuaian</flux:subheading>
+
+    <div class="mt-6">
+        <livewire:inventory.log-stok-manager />
     </div>
 </x-layouts::inventory>
