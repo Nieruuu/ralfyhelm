@@ -138,115 +138,189 @@ new class extends Component {
 
 <div>
     {{-- Filters --}}
-    <flux:card class="mb-6">
-        <div class="flex flex-col sm:flex-row gap-4">
+    <div class="rh-card rh-animate-in mb-6 p-4">
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
             {{-- Search --}}
             <div class="flex-1">
-                <flux:input wire:model.live.debounce.300ms="search" placeholder="Cari invoice/produk...">
+                <flux:input wire:model.live.debounce.300ms="search" placeholder="Cari invoice atau nama produk...">
                     <x-slot name="leading">
                         <flux:icon.magnifying-glass class="size-4 text-zinc-400" />
                     </x-slot>
                 </flux:input>
             </div>
 
-            {{-- Filter Date From --}}
-            <div class="w-full sm:w-40">
-                <flux:input wire:model.live="filterDateFrom" type="date" placeholder="Dari" />
-            </div>
+            <div class="flex flex-col gap-3 sm:flex-row lg:items-center">
+                <div class="w-full sm:w-40">
+                    <flux:input wire:model.live="filterDateFrom" type="date" placeholder="Dari" />
+                </div>
+                <div class="w-full sm:w-40">
+                    <flux:input wire:model.live="filterDateTo" type="date" placeholder="Sampai" />
+                </div>
+                <div class="w-full sm:w-44">
+                    <flux:select wire:model.live="filterPaymentMethod">
+                        <option value="">Semua Metode</option>
+                        <option value="cash">Tunai</option>
+                        <option value="transfer">Transfer</option>
+                        <option value="qris">QRIS</option>
+                    </flux:select>
+                </div>
 
-            {{-- Filter Date To --}}
-            <div class="w-full sm:w-40">
-                <flux:input wire:model.live="filterDateTo" type="date" placeholder="Sampai" />
-            </div>
-
-            {{-- Filter Payment Method --}}
-            <div class="w-full sm:w-40">
-                <flux:select wire:model.live="filterPaymentMethod">
-                    <option value="">Semua Metode</option>
-                    <option value="cash">Tunai</option>
-                    <option value="transfer">Transfer</option>
-                    <option value="qris">QRIS</option>
-                </flux:select>
-            </div>
-
-            {{-- Clear Filters --}}
-            <div>
-                <flux:button type="button" variant="ghost" size="sm" wire:click="clearFilters">
-                    <flux:icon.x-mark class="size-4" />
-                </flux:button>
+                @if ($search || $filterDateFrom || $filterDateTo || $filterPaymentMethod)
+                    <button
+                        type="button"
+                        wire:click="clearFilters"
+                        class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-medium text-zinc-600 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-zinc-700 dark:bg-zinc-900/60 dark:text-zinc-400 dark:hover:border-rose-500/30 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
+                    >
+                        <flux:icon.x-mark class="size-3.5" />
+                        Reset
+                    </button>
+                @endif
             </div>
         </div>
-    </flux:card>
+    </div>
 
-    {{-- Table --}}
-    <flux:table>
-        <flux:table.columns>
-            <flux:table.column>Invoice</flux:table.column>
-            <flux:table.column>Tanggal</flux:table.column>
-            <flux:table.column>Cabang</flux:table.column>
-            <flux:table.column>Metode</flux:table.column>
-            <flux:table.column>Total</flux:table.column>
-            <flux:table.column>Kasir</flux:table.column>
-            <flux:table.column class="w-24">Aksi</flux:table.column>
-        </flux:table.columns>
+    {{-- Desktop Table --}}
+    <div class="rh-card rh-animate-in hidden overflow-hidden lg:block" style="animation-delay:60ms">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="border-b border-zinc-200 bg-zinc-50/60 text-left text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900/40 dark:text-zinc-400">
+                        <th class="px-5 py-3">Invoice</th>
+                        <th class="px-5 py-3">Tanggal</th>
+                        <th class="px-5 py-3">Cabang</th>
+                        <th class="px-5 py-3">Metode</th>
+                        <th class="px-5 py-3 text-right">Total</th>
+                        <th class="px-5 py-3">Kasir</th>
+                        <th class="px-5 py-3 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800">
+                    @forelse ($this->transactions as $transaction)
+                        @php
+                            $methodStyles = match ($transaction->payment_method) {
+                                'cash'     => 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30',
+                                'transfer' => 'bg-brand-50 text-brand-700 ring-brand-200 dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-500/30',
+                                'qris'     => 'bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-500/10 dark:text-violet-300 dark:ring-violet-500/30',
+                                default    => 'bg-zinc-100 text-zinc-700 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700',
+                            };
+                        @endphp
+                        <tr class="group transition-colors hover:bg-brand-50/40 dark:hover:bg-brand-500/5" wire:key="tx-{{ $transaction->id }}">
+                            <td class="px-5 py-3">
+                                <code class="rounded-md bg-zinc-100 px-2 py-1 font-mono text-[11px] font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">{{ $transaction->invoice_number }}</code>
+                            </td>
+                            <td class="px-5 py-3">
+                                <div class="font-medium text-zinc-900 dark:text-zinc-100">{{ $transaction->created_at->format('d M Y') }}</div>
+                                <div class="text-xs text-zinc-500">{{ $transaction->created_at->format('H:i') }} · {{ $transaction->created_at->diffForHumans() }}</div>
+                            </td>
+                            <td class="px-5 py-3 text-zinc-700 dark:text-zinc-300">{{ $transaction->store->name }}</td>
+                            <td class="px-5 py-3">
+                                <span class="rh-chip {{ $methodStyles }}">
+                                    <flux:icon :name="$this->getPaymentMethodIcon($transaction->payment_method)" class="size-3.5" />
+                                    {{ $this->getPaymentMethodLabel($transaction->payment_method) }}
+                                </span>
+                            </td>
+                            <td class="px-5 py-3 text-right">
+                                <span class="font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">Rp {{ number_format($transaction->grand_total, 0, ',', '.') }}</span>
+                            </td>
+                            <td class="px-5 py-3 text-zinc-700 dark:text-zinc-300">{{ $transaction->user->name }}</td>
+                            <td class="px-5 py-3 text-right">
+                                <button
+                                    type="button"
+                                    x-on:click="$dispatch('modal-show', { name: 'receipt-modal' }); $wire.showReceipt({{ $transaction->id }})"
+                                    class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-all hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 dark:border-zinc-700 dark:bg-zinc-900/60 dark:text-zinc-300 dark:hover:border-brand-500/40 dark:hover:bg-brand-500/10 dark:hover:text-brand-300"
+                                >
+                                    <flux:icon.printer class="size-3.5" />
+                                    Struk
+                                </button>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="px-5 py-16 text-center">
+                                <div class="mx-auto flex size-14 items-center justify-center rounded-full bg-zinc-100 text-zinc-400 ring-1 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-500 dark:ring-zinc-700">
+                                    <flux:icon.inbox class="size-6" />
+                                </div>
+                                <p class="mt-3 text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                                    @if ($search || $filterDateFrom || $filterDateTo || $filterPaymentMethod)
+                                        Tidak ada transaksi yang cocok
+                                    @else
+                                        Belum ada transaksi
+                                    @endif
+                                </p>
+                                <p class="mt-1 text-xs text-zinc-500">
+                                    @if ($search || $filterDateFrom || $filterDateTo || $filterPaymentMethod)
+                                        Coba ubah atau reset filter di atas
+                                    @else
+                                        Buka menu POS untuk membuat transaksi pertama
+                                    @endif
+                                </p>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
 
-        <flux:table.rows>
-            @forelse ($this->transactions as $transaction)
-                <flux:table.row :key="$transaction->id">
-                    {{-- Invoice --}}
-                    <flux:table.cell>
-                        <code class="text-xs bg-zinc-100 dark:bg-zinc-800 px-2 py-1 rounded">{{ $transaction->invoice_number }}</code>
-                    </flux:table.cell>
-
-                    {{-- Tanggal --}}
-                    <flux:table.cell>
-                        <div class="text-sm">{{ $transaction->created_at->format('d M Y') }}</div>
-                        <div class="text-xs text-zinc-500">{{ $transaction->created_at->format('H:i') }}</div>
-                    </flux:table.cell>
-
-                    {{-- Cabang --}}
-                    <flux:table.cell>{{ $transaction->store->name }}</flux:table.cell>
-
-                    {{-- Metode --}}
-                    <flux:table.cell>
-                        <div class="flex items-center gap-2">
-                            <flux:icon :name="$this->getPaymentMethodIcon($transaction->payment_method)" class="size-4" />
-                            <span>{{ $this->getPaymentMethodLabel($transaction->payment_method) }}</span>
+    {{-- Mobile Cards --}}
+    <div class="space-y-3 lg:hidden">
+        @forelse ($this->transactions as $transaction)
+            @php
+                $methodStyles = match ($transaction->payment_method) {
+                    'cash'     => 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30',
+                    'transfer' => 'bg-brand-50 text-brand-700 ring-brand-200 dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-500/30',
+                    'qris'     => 'bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-500/10 dark:text-violet-300 dark:ring-violet-500/30',
+                    default    => 'bg-zinc-100 text-zinc-700 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700',
+                };
+            @endphp
+            <div class="rh-card rh-animate-in p-4" wire:key="m-tx-{{ $transaction->id }}">
+                <div class="mb-3 flex items-start justify-between gap-3">
+                    <div class="min-w-0 flex-1">
+                        <code class="rounded-md bg-zinc-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">{{ $transaction->invoice_number }}</code>
+                        <div class="mt-1.5 text-xs text-zinc-500">
+                            {{ $transaction->created_at->format('d M Y · H:i') }}
                         </div>
-                    </flux:table.cell>
-
-                    {{-- Total --}}
-                    <flux:table.cell>
-                        <span class="font-medium">Rp {{ number_format($transaction->grand_total, 0, ',', '.') }}</span>
-                    </flux:table.cell>
-
-                    {{-- Kasir --}}
-                    <flux:table.cell>{{ $transaction->user->name }}</flux:table.cell>
-
-                    {{-- Aksi --}}
-                    <flux:table.cell>
-                        <flux:button
-                            variant="ghost"
-                            size="sm"
+                    </div>
+                    <span class="rh-chip shrink-0 {{ $methodStyles }}">
+                        <flux:icon :name="$this->getPaymentMethodIcon($transaction->payment_method)" class="size-3.5" />
+                        {{ $this->getPaymentMethodLabel($transaction->payment_method) }}
+                    </span>
+                </div>
+                <div class="flex items-end justify-between gap-3 border-t border-dashed border-zinc-200 pt-3 dark:border-zinc-700">
+                    <div class="min-w-0 text-xs text-zinc-500">
+                        <div class="truncate">{{ $transaction->store->name }}</div>
+                        <div class="mt-0.5 truncate">Kasir: {{ $transaction->user->name }}</div>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                        <span class="text-base font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
+                            Rp {{ number_format($transaction->grand_total, 0, ',', '.') }}
+                        </span>
+                        <button
+                            type="button"
                             x-on:click="$dispatch('modal-show', { name: 'receipt-modal' }); $wire.showReceipt({{ $transaction->id }})"
+                            class="inline-flex size-9 items-center justify-center rounded-lg bg-brand-600 text-white shadow-sm shadow-brand-600/20 transition-all hover:bg-brand-700 active:scale-95 dark:bg-brand-500 dark:shadow-brand-500/20 dark:hover:bg-brand-400"
+                            aria-label="Cetak struk"
                         >
                             <flux:icon.printer class="size-4" />
-                        </flux:button>
-                    </flux:table.cell>
-                </flux:table.row>
-            @empty
-                <flux:table.row>
-                    <flux:table.cell colspan="7" class="text-center text-zinc-500 py-8">
-                        @if ($search || $filterDateFrom || $filterDateTo || $filterPaymentMethod)
-                            Tidak ada transaksi yang cocok dengan filter
-                        @else
-                            Belum ada transaksi. Silakan buat transaksi di menu POS.
-                        @endif
-                    </flux:table.cell>
-                </flux:table.row>
-            @endforelse
-        </flux:table.rows>
-    </flux:table>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        @empty
+            <div class="rh-card flex flex-col items-center justify-center px-6 py-14 text-center">
+                <div class="flex size-14 items-center justify-center rounded-full bg-zinc-100 text-zinc-400 ring-1 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-500 dark:ring-zinc-700">
+                    <flux:icon.inbox class="size-6" />
+                </div>
+                <p class="mt-3 text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                    @if ($search || $filterDateFrom || $filterDateTo || $filterPaymentMethod)
+                        Tidak ada transaksi cocok
+                    @else
+                        Belum ada transaksi
+                    @endif
+                </p>
+            </div>
+        @endforelse
+    </div>
 
     <div class="mt-4">
         {{ $this->transactions->links() }}
@@ -255,7 +329,16 @@ new class extends Component {
     {{-- Receipt Modal --}}
     @if ($this->selectedTransaction)
         <flux:modal name="receipt-modal" class="max-w-sm w-[calc(100%-2rem)] mx-4">
-            <div id="receipt-content" class="bg-white text-black p-6 font-mono text-sm">
+            <div class="mb-3 flex items-center gap-2">
+                <div class="flex size-9 items-center justify-center rounded-lg bg-brand-50 text-brand-600 ring-1 ring-inset ring-brand-100 dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-500/20">
+                    <flux:icon.receipt-refund class="size-4" />
+                </div>
+                <div>
+                    <div class="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Preview Struk</div>
+                    <div class="text-[11px] text-zinc-500">Tampilan thermal printer 80mm</div>
+                </div>
+            </div>
+            <div id="receipt-content" class="bg-white text-black p-6 font-mono text-sm rounded-lg ring-1 ring-zinc-200 shadow-inner">
                 {{-- Header Toko --}}
                 <div class="text-center mb-4">
                     <h2 class="font-bold text-lg">{{ $this->storeSettings['name'] }}</h2>
@@ -360,49 +443,76 @@ new class extends Component {
                 </div>
             </div>
 
-            {{-- Print Button --}}
-            <div class="flex justify-end gap-2 mt-4 pt-4 border-t dark:border-zinc-700">
+            {{-- Actions --}}
+            <div class="mt-4 flex justify-end gap-2 border-t border-zinc-200 pt-4 dark:border-zinc-700">
                 <flux:modal.close>
                     <flux:button variant="ghost" type="button">Tutup</flux:button>
                 </flux:modal.close>
-                <flux:button type="button" variant="primary" x-on:click="window.print()">
-                    <div class="flex items-center gap-2">
-                        <flux:icon.printer class="size-4" />
-                        <span>Print Struk</span>
-                    </div>
-                </flux:button>
+                <button
+                    type="button"
+                    x-on:click="window.raflyPrintReceipt()"
+                    class="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-brand-600/20 transition-all hover:bg-brand-700 hover:shadow-md hover:shadow-brand-600/30 active:scale-[0.98] dark:bg-brand-500 dark:shadow-brand-500/20 dark:hover:bg-brand-400"
+                >
+                    <flux:icon.printer class="size-4" />
+                    Cetak Struk
+                </button>
             </div>
         </flux:modal>
     @endif
 
-    {{-- Print Styles --}}
-    <style>
-        @media print {
-            body * {
-                visibility: hidden;
+    {{-- Print via hidden iframe (bypass modal/dialog rendering quirks) --}}
+    @script
+    <script>
+        window.raflyPrintReceipt = function () {
+            const content = document.getElementById('receipt-content');
+            if (!content) {
+                console.error('[raflyPrintReceipt] #receipt-content not found in DOM');
+                alert('Struk belum siap. Silakan tutup dan buka kembali preview.');
+                return;
             }
-            #receipt-content,
-            #receipt-content * {
-                visibility: visible;
-            }
-            #receipt-content {
-                position: absolute;
-                left: 50%;
-                top: 0;
-                transform: translateX(-50%);
-                width: 80mm;
-                padding: 0;
-            }
-            /* Hide modal backdrop */
-            [data-flux-modal] > *:not(dialog),
-            dialog::backdrop {
-                display: none !important;
-            }
-            dialog {
-                position: static !important;
-                padding: 0 !important;
-                box-shadow: none !important;
-            }
-        }
-    </style>
+
+            // Fresh iframe setiap call untuk hindari state lama
+            const existing = document.getElementById('rafly-print-frame');
+            if (existing) existing.remove();
+
+            const iframe = document.createElement('iframe');
+            iframe.id = 'rafly-print-frame';
+            iframe.setAttribute('aria-hidden', 'true');
+            iframe.style.cssText = 'position:fixed;right:-9999px;bottom:-9999px;width:320px;height:600px;border:0;';
+
+            // Attach onload SEBELUM set srcdoc supaya event pasti tertangkap
+            iframe.onload = function () {
+                setTimeout(function () {
+                    try {
+                        iframe.contentWindow.focus();
+                        iframe.contentWindow.print();
+                    } catch (e) {
+                        console.error('[raflyPrintReceipt] Print failed:', e);
+                        alert('Gagal membuka dialog print: ' + e.message);
+                    }
+                }, 150);
+            };
+
+            const styleTags = Array.from(
+                document.querySelectorAll('link[rel="stylesheet"], style')
+            ).map(function (el) { return el.outerHTML; }).join('');
+
+            const html =
+                '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Struk</title>' +
+                styleTags +
+                '<style>' +
+                '@page { margin: 0; size: 80mm auto; }' +
+                'html, body { margin: 0; padding: 0; background: #fff !important; color: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }' +
+                'body { padding: 4mm; font-family: "Courier New", ui-monospace, monospace; font-size: 11px; line-height: 1.4; width: 80mm; }' +
+                '#receipt-content { padding: 0 !important; background: #fff !important; color: #000 !important; box-shadow: none !important; border: none !important; max-width: none !important; width: 100% !important; display: block !important; }' +
+                '#receipt-content * { color: #000 !important; visibility: visible !important; }' +
+                '</style></head><body>' +
+                content.outerHTML +
+                '</body></html>';
+
+            iframe.srcdoc = html;
+            document.body.appendChild(iframe);
+        };
+    </script>
+    @endscript
 </div>

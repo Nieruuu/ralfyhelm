@@ -45,6 +45,7 @@ new class extends Component {
             ->join('transactions', 'transaction_items.transaction_id', '=', 'transactions.id')
             ->selectRaw('SUM(transaction_items.quantity) as total_sold')
             ->whereDate('transactions.created_at', '>=', now()->subDays(30))
+            ->with('category')
             ->groupBy('products.id')
             ->orderByDesc('total_sold')
             ->limit(5)
@@ -90,179 +91,279 @@ new class extends Component {
     }
 }; ?>
 
-<div class="space-y-6">
+<div class="space-y-8">
     {{-- Stats Cards --}}
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {{-- Sales Today --}}
-        <flux:card class="bg-gradient-to-br from-blue-500 to-blue-600 text-white">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-blue-100 text-sm">Penjualan Hari Ini</p>
-                    <p class="text-2xl font-bold">Rp {{ number_format($this->stats['sales_today'], 0, ',', '.') }}</p>
+        <div class="rh-stat-card rh-animate-in" style="animation-delay:0ms">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Penjualan Hari Ini</p>
+                    <p class="mt-2 truncate text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+                        Rp {{ number_format($this->stats['sales_today'], 0, ',', '.') }}
+                    </p>
+                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-500">{{ now()->translatedFormat('l, d M Y') }}</p>
                 </div>
-                <flux:icon.banknotes class="size-10 text-blue-200" />
+                <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-inset ring-brand-100 dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-500/20">
+                    <flux:icon.banknotes class="size-5" />
+                </div>
             </div>
-        </flux:card>
+        </div>
 
         {{-- Sales This Month --}}
-        <flux:card class="bg-gradient-to-br from-purple-500 to-purple-600 text-white">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-purple-100 text-sm">Penjualan Bulan Ini</p>
-                    <p class="text-2xl font-bold">Rp {{ number_format($this->stats['sales_month'], 0, ',', '.') }}</p>
+        <div class="rh-stat-card rh-animate-in" style="animation-delay:60ms">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Penjualan Bulan Ini</p>
+                    <p class="mt-2 truncate text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+                        Rp {{ number_format($this->stats['sales_month'], 0, ',', '.') }}
+                    </p>
+                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-500">{{ now()->translatedFormat('F Y') }}</p>
                 </div>
-                <flux:icon.chart-bar class="size-10 text-purple-200" />
+                <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-300 dark:ring-indigo-500/20">
+                    <flux:icon.chart-bar class="size-5" />
+                </div>
             </div>
-        </flux:card>
+        </div>
 
         {{-- Transactions Today --}}
-        <flux:card class="bg-gradient-to-br from-green-500 to-green-600 text-white">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-green-100 text-sm">Transaksi Hari Ini</p>
-                    <p class="text-2xl font-bold">{{ $this->stats['transactions_today'] }}</p>
+        <div class="rh-stat-card rh-animate-in" style="animation-delay:120ms">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Transaksi Hari Ini</p>
+                    <p class="mt-2 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+                        {{ $this->stats['transactions_today'] }}
+                        <span class="ml-1 text-sm font-normal text-zinc-400">transaksi</span>
+                    </p>
+                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-500">Total hari ini</p>
                 </div>
-                <flux:icon.shopping-cart class="size-10 text-green-200" />
+                <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20">
+                    <flux:icon.shopping-cart class="size-5" />
+                </div>
             </div>
-        </flux:card>
+        </div>
 
         {{-- Low Stock Alert --}}
-        <flux:card class="bg-gradient-to-br from-red-500 to-red-600 text-white">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-red-100 text-sm">Stok Menipis</p>
-                    <p class="text-2xl font-bold">{{ $this->stats['low_stock_products'] }}</p>
+        <div class="rh-stat-card rh-animate-in" style="animation-delay:180ms">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Stok Menipis</p>
+                    <p class="mt-2 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+                        {{ $this->stats['low_stock_products'] }}
+                        <span class="ml-1 text-sm font-normal text-zinc-400">produk</span>
+                    </p>
+                    <p class="mt-1 text-xs {{ $this->stats['low_stock_products'] > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-500' }}">
+                        {{ $this->stats['low_stock_products'] > 0 ? 'Perlu perhatian' : 'Semua aman' }}
+                    </p>
                 </div>
-                <flux:icon.exclamation-triangle class="size-10 text-red-200" />
+                <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-inset ring-amber-100 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20">
+                    <flux:icon.exclamation-triangle class="size-5" />
+                </div>
             </div>
-        </flux:card>
+        </div>
     </div>
 
     {{-- Main Content Grid --}}
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {{-- Low Stock Products --}}
-        <flux:card>
-            <div class="flex items-center justify-between mb-4">
-                <flux:heading size="lg">Stok Menipis (≤5)</flux:heading>
-                <flux:badge color="red" size="sm">{{ $this->lowStockProducts->count() }} Produk</flux:badge>
-            </div>
+        <section class="rh-card rh-animate-in p-6" style="animation-delay:240ms">
+            <header class="mb-5 flex items-start justify-between gap-3">
+                <div>
+                    <h3 class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Stok Menipis</h3>
+                    <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Produk dengan stok ≤ 5 unit</p>
+                </div>
+                @if ($this->lowStockProducts->count() > 0)
+                    <span class="rh-chip bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30">
+                        <span class="size-1.5 rounded-full bg-amber-500"></span>
+                        {{ $this->lowStockProducts->count() }} produk
+                    </span>
+                @endif
+            </header>
 
             @if ($this->lowStockProducts->count() > 0)
-                <div class="space-y-3">
+                <ul class="divide-y divide-zinc-100 dark:divide-zinc-800">
                     @foreach ($this->lowStockProducts as $product)
-                        <div class="flex items-center justify-between p-3 bg-red-50 dark:bg-red-900/20 rounded-lg border border-red-200 dark:border-red-800">
-                            <div>
-                                <div class="font-medium">{{ $product->name }}</div>
-                                <div class="text-sm text-zinc-500">{{ $product->category->name }}</div>
+                        <li class="group flex items-center justify-between gap-3 py-3 transition-colors first:pt-0 last:pb-0">
+                            <div class="min-w-0">
+                                <div class="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $product->name }}</div>
+                                <div class="mt-0.5 truncate text-xs text-zinc-500 dark:text-zinc-400">{{ $product->category?->name ?? 'Tanpa Kategori' }}</div>
                             </div>
-                            <flux:badge color="red" size="sm">
-                                Stok: {{ $product->total_stock }}
-                            </flux:badge>
-                        </div>
+                            <div class="flex shrink-0 items-center gap-2">
+                                <div class="h-1.5 w-16 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+                                    <div class="h-full rounded-full bg-amber-500 transition-all duration-500" style="width: {{ min(100, ($product->total_stock / 5) * 100) }}%"></div>
+                                </div>
+                                <span class="rh-chip bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30">
+                                    {{ $product->total_stock }} unit
+                                </span>
+                            </div>
+                        </li>
                     @endforeach
-                </div>
+                </ul>
             @else
-                <div class="text-center text-zinc-500 py-8">
-                    <flux:icon.check-circle class="size-12 mx-auto mb-2 text-green-500" />
-                    <p>Semua stok aman</p>
+                <div class="flex flex-col items-center justify-center py-10 text-center">
+                    <div class="flex size-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20">
+                        <flux:icon.check-circle class="size-6" />
+                    </div>
+                    <p class="mt-3 text-sm font-medium text-zinc-700 dark:text-zinc-300">Semua stok aman</p>
+                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-500">Tidak ada produk yang perlu restock</p>
                 </div>
             @endif
-        </flux:card>
+        </section>
 
         {{-- Top Selling Products --}}
-        <flux:card>
-            <flux:heading size="lg" class="mb-4">Produk Terlaris (30 Hari)</flux:heading>
+        <section class="rh-card rh-animate-in p-6" style="animation-delay:300ms">
+            <header class="mb-5 flex items-start justify-between gap-3">
+                <div>
+                    <h3 class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Produk Terlaris</h3>
+                    <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Top 5 dalam 30 hari terakhir</p>
+                </div>
+                <span class="rh-chip bg-brand-50 text-brand-700 ring-brand-200 dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-500/30">
+                    <flux:icon.fire class="size-3" />
+                    30 hari
+                </span>
+            </header>
 
             @if ($this->topProducts->count() > 0)
-                <div class="space-y-3">
+                @php $maxSold = $this->topProducts->max('total_sold') ?: 1; @endphp
+                <ol class="space-y-3">
                     @foreach ($this->topProducts as $index => $product)
-                        <div class="flex items-center gap-4">
-                            <div class="w-8 h-8 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center font-bold text-sm">
-                                {{ $index + 1 }}
+                        <li class="group relative">
+                            <div class="flex items-center gap-3">
+                                <div class="flex size-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold
+                                    {{ $index === 0 ? 'bg-amber-50 text-amber-600 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30' : 'bg-zinc-100 text-zinc-600 ring-1 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700' }}">
+                                    {{ $index + 1 }}
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $product->name }}</div>
+                                    <div class="mt-0.5 truncate text-xs text-zinc-500 dark:text-zinc-400">{{ $product->category->name ?? 'Umum' }}</div>
+                                </div>
+                                <div class="shrink-0 text-right">
+                                    <div class="text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">{{ $product->total_sold }}</div>
+                                    <div class="text-[11px] text-zinc-500">terjual</div>
+                                </div>
                             </div>
-                            <div class="flex-1">
-                                <div class="font-medium">{{ $product->name }}</div>
-                                <div class="text-sm text-zinc-500">{{ $product->category->name ?? 'Umum' }}</div>
+                            <div class="mt-2 ml-11 h-1 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+                                <div class="h-full rounded-full bg-gradient-to-r from-brand-500 to-brand-400 transition-all duration-700"
+                                     style="width: {{ ($product->total_sold / $maxSold) * 100 }}%"></div>
                             </div>
-                            <div class="text-right">
-                                <div class="font-medium">{{ $product->total_sold }} unit</div>
-                            </div>
-                        </div>
+                        </li>
                     @endforeach
-                </div>
+                </ol>
             @else
-                <div class="text-center text-zinc-500 py-8">
-                    <p>Belum ada data penjualan</p>
+                <div class="flex flex-col items-center justify-center py-10 text-center">
+                    <div class="flex size-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-400 ring-1 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-500 dark:ring-zinc-700">
+                        <flux:icon.chart-bar class="size-6" />
+                    </div>
+                    <p class="mt-3 text-sm font-medium text-zinc-700 dark:text-zinc-300">Belum ada data penjualan</p>
+                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-500">Data akan muncul setelah transaksi pertama</p>
                 </div>
             @endif
-        </flux:card>
+        </section>
 
         {{-- Recent Transactions --}}
-        <flux:card>
-            <flux:heading size="lg" class="mb-4">Transaksi Terbaru</flux:heading>
+        <section class="rh-card rh-animate-in p-6" style="animation-delay:360ms">
+            <header class="mb-5 flex items-start justify-between gap-3">
+                <div>
+                    <h3 class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Transaksi Terbaru</h3>
+                    <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">5 transaksi paling baru dari semua cabang</p>
+                </div>
+                <a href="{{ route('kasir.riwayat') }}" wire:navigate class="text-xs font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300">
+                    Lihat semua →
+                </a>
+            </header>
 
             @if ($this->recentTransactions->count() > 0)
-                <div class="space-y-3">
+                <ul class="divide-y divide-zinc-100 dark:divide-zinc-800">
                     @foreach ($this->recentTransactions as $transaction)
-                        <div class="flex items-center justify-between p-3 bg-zinc-50 dark:bg-zinc-800/50 rounded-lg">
-                            <div>
-                                <div class="font-medium">{{ $transaction->invoice_number }}</div>
-                                <div class="text-sm text-zinc-500">
-                                    {{ $transaction->store->name }} • {{ $transaction->user->name }}
+                        @php
+                            $methodStyles = match ($transaction->payment_method) {
+                                'cash'     => 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30',
+                                'transfer' => 'bg-brand-50 text-brand-700 ring-brand-200 dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-500/30',
+                                'qris'     => 'bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-500/10 dark:text-violet-300 dark:ring-violet-500/30',
+                                default    => 'bg-zinc-100 text-zinc-700 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700',
+                            };
+                        @endphp
+                        <li class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                            <div class="min-w-0">
+                                <div class="truncate font-mono text-xs font-semibold text-zinc-900 dark:text-zinc-100">{{ $transaction->invoice_number }}</div>
+                                <div class="mt-0.5 flex items-center gap-1.5 truncate text-xs text-zinc-500 dark:text-zinc-400">
+                                    <flux:icon.building-storefront class="size-3" />
+                                    <span class="truncate">{{ $transaction->store->name }}</span>
+                                    <span>·</span>
+                                    <span class="truncate">{{ $transaction->user->name }}</span>
                                 </div>
-                                <div class="text-xs text-zinc-400">
-                                    {{ $transaction->created_at->diffForHumans() }}
+                                <div class="mt-0.5 text-[11px] text-zinc-400 dark:text-zinc-500">{{ $transaction->created_at->diffForHumans() }}</div>
+                            </div>
+                            <div class="shrink-0 text-right">
+                                <div class="text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
+                                    Rp {{ number_format($transaction->grand_total, 0, ',', '.') }}
                                 </div>
+                                <span class="rh-chip mt-1 {{ $methodStyles }}">{{ strtoupper($transaction->payment_method) }}</span>
                             </div>
-                            <div class="text-right">
-                                <div class="font-medium">Rp {{ number_format($transaction->grand_total, 0, ',', '.') }}</div>
-                                <flux:badge size="sm" color="zinc">{{ ucfirst($transaction->payment_method) }}</flux:badge>
-                            </div>
-                        </div>
+                        </li>
                     @endforeach
-                </div>
+                </ul>
             @else
-                <div class="text-center text-zinc-500 py-8">
-                    <p>Belum ada transaksi</p>
+                <div class="flex flex-col items-center justify-center py-10 text-center">
+                    <div class="flex size-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-400 ring-1 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-500 dark:ring-zinc-700">
+                        <flux:icon.receipt-refund class="size-6" />
+                    </div>
+                    <p class="mt-3 text-sm font-medium text-zinc-700 dark:text-zinc-300">Belum ada transaksi</p>
                 </div>
             @endif
-        </flux:card>
+        </section>
 
         {{-- Recent Stock Movements --}}
-        <flux:card>
-            <flux:heading size="lg" class="mb-4">Pergerakan Stok Terbaru</flux:heading>
+        <section class="rh-card rh-animate-in p-6" style="animation-delay:420ms">
+            <header class="mb-5 flex items-start justify-between gap-3">
+                <div>
+                    <h3 class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Pergerakan Stok Terbaru</h3>
+                    <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Audit trail masuk, keluar, dan penyesuaian</p>
+                </div>
+                <a href="{{ route('inventory.pergerakan-stok') }}" wire:navigate class="text-xs font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300">
+                    Lihat semua →
+                </a>
+            </header>
 
             @if ($this->recentStockMovements->count() > 0)
-                <div class="space-y-3">
+                <ul class="divide-y divide-zinc-100 dark:divide-zinc-800">
                     @foreach ($this->recentStockMovements as $movement)
-                        <div class="flex items-center justify-between p-3 bg-zinc-50 dark:bg-zinc-800/50 rounded-lg">
-                            <div class="flex items-center gap-3">
-                                <flux:badge size="sm" :color="$this->getTypeColor($movement->type)">
-                                    {{ $this->getTypeLabel($movement->type) }}
-                                </flux:badge>
-                                <div>
-                                    <div class="font-medium">{{ $movement->product->name }}</div>
-                                    <div class="text-sm text-zinc-500">
-                                        {{ $movement->store->name }} • {{ $movement->user->name }}
+                        @php
+                            $typeStyles = match ($movement->type) {
+                                'in'         => 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30',
+                                'out'        => 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/30',
+                                'adjustment' => 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30',
+                                default      => 'bg-zinc-100 text-zinc-700 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700',
+                            };
+                            $numberColor = $movement->type === 'out' ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400';
+                        @endphp
+                        <li class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                            <div class="flex min-w-0 items-center gap-3">
+                                <span class="rh-chip shrink-0 {{ $typeStyles }}">{{ $this->getTypeLabel($movement->type) }}</span>
+                                <div class="min-w-0">
+                                    <div class="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $movement->product->name }}</div>
+                                    <div class="mt-0.5 truncate text-xs text-zinc-500 dark:text-zinc-400">
+                                        {{ $movement->store->name }} · {{ $movement->user->name }}
                                     </div>
                                 </div>
                             </div>
-                            <div class="text-right">
-                                <div class="font-medium {{ $movement->type === 'out' ? 'text-red-500' : 'text-green-500' }}">
-                                    {{ $movement->type === 'out' ? '-' : '+' }}{{ $movement->quantity }}
+                            <div class="shrink-0 text-right">
+                                <div class="text-sm font-semibold tabular-nums {{ $numberColor }}">
+                                    {{ $movement->type === 'out' ? '−' : '+' }}{{ $movement->quantity }}
                                 </div>
-                                <div class="text-xs text-zinc-400">
-                                    {{ $movement->created_at->diffForHumans() }}
-                                </div>
+                                <div class="text-[11px] text-zinc-400 dark:text-zinc-500">{{ $movement->created_at->diffForHumans() }}</div>
                             </div>
-                        </div>
+                        </li>
                     @endforeach
-                </div>
+                </ul>
             @else
-                <div class="text-center text-zinc-500 py-8">
-                    <p>Belum ada pergerakan stok</p>
+                <div class="flex flex-col items-center justify-center py-10 text-center">
+                    <div class="flex size-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-400 ring-1 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-500 dark:ring-zinc-700">
+                        <flux:icon.arrows-right-left class="size-6" />
+                    </div>
+                    <p class="mt-3 text-sm font-medium text-zinc-700 dark:text-zinc-300">Belum ada pergerakan stok</p>
                 </div>
             @endif
-        </flux:card>
+        </section>
     </div>
 </div>

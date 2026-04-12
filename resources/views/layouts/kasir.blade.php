@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         @include('partials.head')
     </head>
-    <body class="min-h-screen bg-white dark:bg-zinc-800">
-        <flux:header container class="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
+    <body class="min-h-screen bg-zinc-50 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100 antialiased">
+        <flux:header container class="sticky top-0 z-30 border-b border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
             <flux:sidebar.toggle class="lg:hidden mr-2" icon="bars-2" inset="left" />
 
             <flux:brand name="Rafly Helm — Kasir" href="{{ route('kasir.pos') }}" wire:navigate>
@@ -25,7 +25,7 @@
             <flux:spacer />
 
             {{-- Tombol Kembali ke Dashboard (hanya untuk Admin) --}}
-            @if(auth()->user()->hasRole(['admin', 'owner']))
+            @if(in_array(auth()->user()->getRoleNames()->first(), ['admin', 'owner']))
                 <flux:navbar class="me-1.5 space-x-0.5 rtl:space-x-reverse py-0! max-lg:hidden">
                     <flux:button 
                         variant="ghost" 
@@ -41,10 +41,23 @@
             @endif
 
             <flux:navbar class="me-1.5 space-x-0.5 rtl:space-x-reverse py-0!">
-                <flux:text class="max-lg:hidden text-sm text-zinc-500 dark:text-zinc-400">
+                <span class="max-lg:hidden hidden sm:inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700 ring-1 ring-inset ring-zinc-200 dark:bg-zinc-800/60 dark:text-zinc-300 dark:ring-zinc-700">
+                    <flux:icon.building-storefront class="size-3.5" />
                     {{ auth()->user()->store?->name ?? '-' }}
-                </flux:text>
+                </span>
             </flux:navbar>
+
+            {{-- Theme toggle --}}
+            <button
+                type="button"
+                x-data
+                x-on:click="$flux.appearance = $flux.appearance === 'dark' ? 'light' : 'dark'"
+                class="mr-1 flex size-8 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-100"
+                aria-label="Ubah tema"
+            >
+                <flux:icon.sun class="size-4 dark:hidden" />
+                <flux:icon.moon class="hidden size-4 dark:block" />
+            </button>
 
             <!-- Desktop User Menu -->
             <flux:dropdown position="bottom" align="end">
@@ -65,7 +78,7 @@
                     <flux:menu.separator />
 
                     {{-- Menu Dashboard (hanya untuk Admin) --}}
-                    @if(auth()->user()->hasRole(['admin', 'owner']))
+                    @if(in_array(auth()->user()->getRoleNames()->first(), ['admin', 'owner']))
                         <flux:menu.item :href="route('inventory.dashboard')" icon="home" wire:navigate>
                             Dashboard Inventory
                         </flux:menu.item>
@@ -88,7 +101,7 @@
         </flux:header>
 
         <!-- Mobile Menu -->
-        <flux:sidebar collapsible="mobile" sticky class="lg:hidden border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
+        <flux:sidebar collapsible="mobile" sticky class="lg:hidden border-e border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
             <flux:sidebar.header>
                 <flux:sidebar.brand name="Rafly Helm — Kasir" href="{{ route('kasir.pos') }}" wire:navigate>
                     <x-slot name="logo" class="flex aspect-square size-8 items-center justify-center rounded-md bg-accent-content text-accent-foreground">
@@ -100,7 +113,7 @@
 
             <flux:sidebar.nav>
                 {{-- Menu Dashboard (hanya untuk Admin) --}}
-                @if(auth()->user()->hasRole(['admin', 'owner']))
+                @if(in_array(auth()->user()->getRoleNames()->first(), ['admin', 'owner']))
                     <flux:sidebar.group heading="Admin">
                         <flux:sidebar.item icon="arrow-left" :href="route('inventory.dashboard')" wire:navigate>
                             Kembali ke Dashboard
@@ -120,9 +133,13 @@
 
             <flux:spacer />
 
-            <flux:text class="px-4 text-xs text-zinc-400">
-                {{ auth()->user()->store?->name ?? '-' }}
-            </flux:text>
+            <div class="mx-3 mb-3 rounded-xl border border-zinc-200/80 bg-white/60 p-3 dark:border-zinc-800 dark:bg-zinc-900/40">
+                <div class="flex items-center gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                    <flux:icon.building-storefront class="size-4 text-blue-600 dark:text-blue-400" />
+                    <span class="truncate">{{ auth()->user()->store?->name ?? '-' }}</span>
+                </div>
+                <div class="mt-0.5 text-[11px] text-zinc-500">{{ ucfirst(auth()->user()->getRoleNames()->first() ?? '-') }} · {{ auth()->user()->name }}</div>
+            </div>
         </flux:sidebar>
 
         <flux:main container>

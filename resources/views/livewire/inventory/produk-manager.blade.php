@@ -15,6 +15,7 @@ new class extends Component {
 
     public string $search = '';
     public ?int $filterCategory = null;
+    public string $filterStatus = 'active'; // active, deleted, all
 
     // Form fields
     public ?int $editingId = null;
@@ -41,19 +42,31 @@ new class extends Component {
         $this->resetPage();
     }
 
+    public function updatedFilterStatus(): void
+    {
+        $this->resetPage();
+    }
+
     #[Computed]
     public function products()
     {
-        return Product::query()
+        $query = Product::query()
             ->when($this->search, fn ($q) => $q->where(function ($query) {
                 $query->where('name', 'like', "%{$this->search}%")
                     ->orWhere('sku', 'like', "%{$this->search}%");
             }))
             ->when($this->filterCategory, fn ($q) => $q->where('category_id', $this->filterCategory))
             ->with(['category', 'productStocks.store'])
-            ->withSum('productStocks as total_stock', 'quantity')
-            ->orderBy('name')
-            ->paginate(15);
+            ->withSum('productStocks as total_stock', 'quantity');
+        
+        // Handle soft delete filter
+        match ($this->filterStatus) {
+            'deleted' => $query->onlyTrashed(),
+            'all' => $query->withTrashed(),
+            default => $query, // active only
+        };
+        
+        return $query->orderBy('name')->paginate(15);
     }
 
     #[Computed]
@@ -254,23 +267,57 @@ new class extends Component {
     {
         $product = Product::withSum('productStocks as total_stock', 'quantity')->findOrFail($this->deletingId);
 
-        // Check if product has stock
+        // Prevent deleting products that still have inventory
         if ($product->total_stock > 0) {
-            Flux::toast(variant: 'danger', text: "Produk \"{$product->name}\" tidak bisa dihapus karena masih memiliki stok.");
+            Flux::toast(variant: 'danger', text: "Produk \"{$product->name}\" tidak bisa dihapus karena masih memiliki stok. Habiskan atau sesuaikan stok terlebih dahulu.");
             $this->dispatch('modal-close', name: 'produk-delete');
             return;
         }
 
-        // Delete image if exists
-        if ($product->image) {
-            Storage::disk('public')->delete($product->image);
-        }
-
+        // Soft delete: product hilang dari daftar tapi tetap ada di riwayat transaksi & log stok
         $product->delete();
+
         Flux::toast(variant: 'success', text: 'Produk berhasil dihapus.');
         $this->dispatch('modal-close', name: 'produk-delete');
         $this->deletingId = null;
         $this->deletingName = '';
+        unset($this->products);
+    }
+
+    public function restore(int $id): void
+    {
+        $product = Product::onlyTrashed()->findOrFail($id);
+        $product->restore();
+        
+        Flux::toast(variant: 'success', text: "Produk \"{$product->name}\" berhasil dikembalikan.");
+        unset($this->products);
+    }
+
+    public function forceDelete(int $id): void
+    {
+        $product = Product::onlyTrashed()->withSum('productStocks as total_stock', 'quantity')->findOrFail($id);
+        
+        // Prevent force delete if product has stock or transaction history
+        if ($product->total_stock > 0) {
+            Flux::toast(variant: 'danger', text: 'Produk tidak bisa dihapus permanen karena masih memiliki stok.');
+            return;
+        }
+        
+        if ($product->transactionItems()->count() > 0) {
+            Flux::toast(variant: 'danger', text: 'Produk tidak bisa dihapus permanen karena memiliki riwayat transaksi.');
+            return;
+        }
+        
+        $productName = $product->name;
+        
+        // Delete image if exists
+        if ($product->image) {
+            Storage::disk('public')->delete($product->image);
+        }
+        
+        $product->forceDelete();
+        
+        Flux::toast(variant: 'success', text: "Produk \"{$productName}\" berhasil dihapus permanen.");
         unset($this->products);
     }
 
@@ -309,23 +356,34 @@ new class extends Component {
             </div>
             
             {{-- Filter Kategori --}}
-            <div class="w-full sm:w-64">
-                <flux:select wire:model.live="filterCategory" placeholder="Semua Kategori">
+            <div class="w-full sm:w-48">
+                <flux:select wire:model.live="filterCategory">
                     <option value="">Semua Kategori</option>
                     @foreach ($this->categories as $category)
                         <option value="{{ $category->id }}">{{ $category->name }}</option>
                     @endforeach
                 </flux:select>
             </div>
+            
+            {{-- Filter Status --}}
+            <div class="w-full sm:w-40">
+                <flux:select wire:model.live="filterStatus">
+                    <option value="active">Aktif</option>
+                    <option value="deleted">Terhapus</option>
+                    <option value="all">Semua</option>
+                </flux:select>
+            </div>
         </div>
         
         {{-- Add Button --}}
-        <flux:button variant="primary" x-on:click="$dispatch('modal-show', { name: 'produk-form' }); $wire.create()">
-            <div class="flex items-center gap-2">
-                <flux:icon.plus class="size-4" />
-                <span>Tambah Produk</span>
-            </div>
-        </flux:button>
+        @if ($filterStatus !== 'deleted')
+            <flux:button variant="primary" x-on:click="$dispatch('modal-show', { name: 'produk-form' }); $wire.create()">
+                <div class="flex items-center gap-2">
+                    <flux:icon.plus class="size-4" />
+                    <span>Tambah Produk</span>
+                </div>
+            </flux:button>
+        @endif
     </div>
 
     {{-- Table --}}
@@ -361,7 +419,12 @@ new class extends Component {
                         </flux:table.cell>
                         
                         {{-- Nama --}}
-                        <flux:table.cell class="font-medium">{{ $product->name }}</flux:table.cell>
+                        <flux:table.cell class="font-medium">
+                            {{ $product->name }}
+                            @if ($product->deleted_at)
+                                <flux:badge size="sm" color="red" variant="pill" class="ml-2">Terhapus</flux:badge>
+                            @endif
+                        </flux:table.cell>
                         
                         {{-- Kategori --}}
                         <flux:table.cell>
@@ -387,21 +450,44 @@ new class extends Component {
                         {{-- Aksi --}}
                         <flux:table.cell>
                             <div class="flex items-center gap-1">
-                                <flux:button 
-                                    variant="ghost" 
-                                    size="sm"
-                                    x-on:click="$dispatch('modal-show', { name: 'produk-form' }); $wire.edit({{ $product->id }})"
-                                >
-                                    <flux:icon.pencil class="size-4" />
-                                </flux:button>
-                                <flux:button 
-                                    variant="ghost" 
-                                    size="sm"
-                                    class="text-red-500 hover:text-red-700"
-                                    x-on:click="$dispatch('modal-show', { name: 'produk-delete' }); $wire.confirmDelete({{ $product->id }})"
-                                >
-                                    <flux:icon.trash class="size-4" />
-                                </flux:button>
+                                @if ($product->deleted_at)
+                                    {{-- Deleted product actions --}}
+                                    <flux:button 
+                                        variant="ghost" 
+                                        size="sm"
+                                        class="text-green-500 hover:text-green-700"
+                                        wire:click="restore({{ $product->id }})"
+                                        wire:confirm="Yakin ingin mengembalikan produk ini?"
+                                    >
+                                        <flux:icon.arrow-uturn-left class="size-4" />
+                                    </flux:button>
+                                    <flux:button 
+                                        variant="ghost" 
+                                        size="sm"
+                                        class="text-red-500 hover:text-red-700"
+                                        wire:click="forceDelete({{ $product->id }})"
+                                        wire:confirm="PERMANEN: Yakin ingin menghapus produk ini secara permanen? Data tidak bisa dikembalikan."
+                                    >
+                                        <flux:icon.trash class="size-4" />
+                                    </flux:button>
+                                @else
+                                    {{-- Active product actions --}}
+                                    <flux:button 
+                                        variant="ghost" 
+                                        size="sm"
+                                        x-on:click="$dispatch('modal-show', { name: 'produk-form' }); $wire.edit({{ $product->id }})"
+                                    >
+                                        <flux:icon.pencil class="size-4" />
+                                    </flux:button>
+                                    <flux:button 
+                                        variant="ghost" 
+                                        size="sm"
+                                        class="text-red-500 hover:text-red-700"
+                                        x-on:click="$dispatch('modal-show', { name: 'produk-delete' }); $wire.confirmDelete({{ $product->id }})"
+                                    >
+                                        <flux:icon.trash class="size-4" />
+                                    </flux:button>
+                                @endif
                             </div>
                         </flux:table.cell>
                     </flux:table.row>
@@ -410,8 +496,12 @@ new class extends Component {
                         <flux:table.cell colspan="7" class="text-center text-zinc-500 py-8">
                             @if ($search || $filterCategory)
                                 Tidak ada produk yang cocok dengan filter
+                            @elseif ($filterStatus === 'deleted')
+                                Tidak ada produk yang terhapus.
+                            @elseif ($filterStatus === 'all')
+                                Belum ada produk.
                             @else
-                                Belum ada produk. Klik "Tambah Produk" untuk memulai.
+                                Belum ada produk aktif. Klik "Tambah Produk" untuk memulai.
                             @endif
                         </flux:table.cell>
                     </flux:table.row>

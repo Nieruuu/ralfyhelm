@@ -17,16 +17,48 @@ new class extends Component {
     public string $note = '';
     public string $reference = '';
 
+    // Product search
+    public string $productSearch = '';
+    public string $selectedProductName = '';
+
     public function mount(): void
     {
-        // Default ke cabang user saat ini jika ada
         $this->store_id = auth()->user()->store_id;
     }
 
     #[Computed]
     public function products()
     {
-        return Product::orderBy('name')->get(['id', 'name', 'sku', 'cost_price']);
+        if (strlen($this->productSearch) < 1) {
+            return collect();
+        }
+
+        return Product::where(function ($q) {
+                $q->where('name', 'like', "%{$this->productSearch}%")
+                  ->orWhere('sku', 'like', "%{$this->productSearch}%");
+            })
+            ->orderBy('name')
+            ->limit(10)
+            ->get(['id', 'name', 'sku', 'cost_price']);
+    }
+
+    public function selectProduct(int $productId): void
+    {
+        $product = Product::find($productId);
+        if ($product) {
+            $this->product_id = $product->id;
+            $this->selectedProductName = "{$product->name} ({$product->sku})";
+            $this->cost_price = $product->cost_price;
+            $this->productSearch = '';
+        }
+    }
+
+    public function clearProduct(): void
+    {
+        $this->product_id = null;
+        $this->selectedProductName = '';
+        $this->cost_price = null;
+        $this->productSearch = '';
     }
 
     #[Computed]
@@ -35,14 +67,9 @@ new class extends Component {
         return Store::orderBy('name')->get(['id', 'name']);
     }
 
-    public function updatedProductId($value): void
+    public function updatedProductSearch(): void
     {
-        if ($value) {
-            $product = Product::find($value);
-            if ($product) {
-                $this->cost_price = $product->cost_price;
-            }
-        }
+        unset($this->products);
     }
 
     public function save(): void
@@ -93,6 +120,8 @@ new class extends Component {
     private function resetForm(): void
     {
         $this->product_id = null;
+        $this->selectedProductName = '';
+        $this->productSearch = '';
         $this->store_id = auth()->user()->store_id;
         $this->quantity = null;
         $this->cost_price = null;
@@ -112,21 +141,73 @@ new class extends Component {
 
             <form wire:submit="save" class="space-y-4">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {{-- Produk (Searchable) --}}
+                    {{-- Produk (Search bar) --}}
                     <div class="md:col-span-2">
                         <flux:field>
                             <flux:label>Produk <span class="text-red-500">*</span></flux:label>
-                            <flux:select wire:model.live="product_id" required>
-                                <option value="">-- Cari Produk --</option>
-                                @foreach ($this->products as $product)
-                                    <option value="{{ $product->id }}">
-                                        {{ $product->name }} ({{ $product->sku }})
-                                        @if ($product->cost_price)
-                                            - HPP: Rp {{ number_format($product->cost_price, 0, ',', '.') }}
-                                        @endif
-                                    </option>
-                                @endforeach
-                            </flux:select>
+
+                            @if ($product_id && $selectedProductName)
+                                {{-- Selected product display --}}
+                                <div class="flex items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2.5 dark:border-zinc-700 dark:bg-zinc-800">
+                                    <div class="flex items-center gap-2 min-w-0">
+                                        <flux:icon.cube class="size-4 shrink-0 text-blue-600 dark:text-blue-400" />
+                                        <span class="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $selectedProductName }}</span>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        wire:click="clearProduct"
+                                        class="shrink-0 rounded-md p-1 text-zinc-400 transition-colors hover:bg-zinc-200 hover:text-zinc-700 dark:hover:bg-zinc-700 dark:hover:text-zinc-200"
+                                        aria-label="Ganti produk"
+                                    >
+                                        <flux:icon.x-mark class="size-4" />
+                                    </button>
+                                </div>
+                            @else
+                                {{-- Search input --}}
+                                <div class="relative">
+                                    <flux:input
+                                        wire:model.live.debounce.300ms="productSearch"
+                                        placeholder="Ketik nama atau SKU produk..."
+                                        autocomplete="off"
+                                    >
+                                        <x-slot name="leading">
+                                            <flux:icon.magnifying-glass class="size-4 text-zinc-400" />
+                                        </x-slot>
+                                    </flux:input>
+
+                                    @if (strlen($productSearch) >= 1 && $this->products->count() > 0)
+                                        <div class="absolute z-40 mt-1 w-full overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
+                                            <div class="max-h-60 overflow-y-auto">
+                                                @foreach ($this->products as $product)
+                                                    <button
+                                                        type="button"
+                                                        wire:click="selectProduct({{ $product->id }})"
+                                                        class="flex w-full items-center justify-between gap-3 border-b border-zinc-100 px-4 py-3 text-left transition-colors last:border-0 hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-800"
+                                                    >
+                                                        <div class="min-w-0">
+                                                            <div class="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $product->name }}</div>
+                                                            <div class="mt-0.5 font-mono text-xs text-zinc-500">{{ $product->sku }}</div>
+                                                        </div>
+                                                        @if ($product->cost_price)
+                                                            <div class="shrink-0 text-right">
+                                                                <div class="text-[10px] uppercase tracking-wide text-zinc-400">HPP</div>
+                                                                <div class="text-sm font-semibold tabular-nums text-zinc-700 dark:text-zinc-300">
+                                                                    Rp {{ number_format($product->cost_price, 0, ',', '.') }}
+                                                                </div>
+                                                            </div>
+                                                        @endif
+                                                    </button>
+                                                @endforeach
+                                            </div>
+                                        </div>
+                                    @elseif (strlen($productSearch) >= 1 && $this->products->count() === 0)
+                                        <div class="absolute z-40 mt-1 w-full rounded-xl border border-zinc-200 bg-white p-3 text-center text-sm text-zinc-500 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
+                                            Produk tidak ditemukan
+                                        </div>
+                                    @endif
+                                </div>
+                            @endif
+
                             <flux:error name="product_id" />
                         </flux:field>
                     </div>

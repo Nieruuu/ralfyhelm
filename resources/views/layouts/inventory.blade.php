@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         @include('partials.head')
     </head>
-    <body class="min-h-screen bg-white dark:bg-zinc-800">
-        <flux:sidebar sticky collapsible="mobile" class="border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
+    <body class="min-h-screen bg-zinc-50 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100 antialiased">
+        <flux:sidebar sticky collapsible="mobile" class="border-e border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
             <flux:sidebar.header>
                 <flux:sidebar.brand name="Rafly Helm" href="{{ route('inventory.dashboard') }}" wire:navigate>
                     <x-slot name="logo" class="flex aspect-square size-8 items-center justify-center rounded-md bg-accent-content text-accent-foreground">
@@ -51,12 +51,27 @@
 
             <flux:spacer />
 
-            <!-- User info di sidebar desktop -->
-            <flux:sidebar.nav>
-                <flux:text class="px-2 text-xs text-zinc-400">
-                    {{ auth()->user()->getRoleNames()->first() ?? '-' }} &middot; {{ auth()->user()->store?->name ?? '-' }}
-                </flux:text>
-            </flux:sidebar.nav>
+            <!-- Theme toggle + user info di sidebar desktop -->
+            <div class="mx-2 mb-2 flex items-center justify-between gap-2 rounded-xl border border-zinc-200/80 bg-white/60 px-2.5 py-2 dark:border-zinc-800 dark:bg-zinc-900/40">
+                <div class="min-w-0 flex-1">
+                    <div class="truncate text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                        {{ ucfirst(auth()->user()->getRoleNames()->first() ?? '-') }}
+                    </div>
+                    <div class="truncate text-[11px] text-zinc-500 dark:text-zinc-500">
+                        {{ auth()->user()->store?->name ?? 'Semua Cabang' }}
+                    </div>
+                </div>
+                <button
+                    type="button"
+                    x-data
+                    x-on:click="$flux.appearance = $flux.appearance === 'dark' ? 'light' : 'dark'"
+                    class="flex size-7 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-100"
+                    aria-label="Ubah tema"
+                >
+                    <flux:icon.sun class="size-4 dark:hidden" />
+                    <flux:icon.moon class="hidden size-4 dark:block" />
+                </button>
+            </div>
 
             <flux:dropdown position="bottom" align="start">
                 <flux:sidebar.profile
@@ -98,9 +113,20 @@
 
             <flux:spacer />
 
-            <flux:text class="text-xs text-zinc-400 mr-2">
+            <flux:text class="text-xs text-zinc-500 dark:text-zinc-400 mr-2">
                 {{ auth()->user()->store?->name ?? '-' }}
             </flux:text>
+
+            <button
+                type="button"
+                x-data
+                x-on:click="$flux.appearance = $flux.appearance === 'dark' ? 'light' : 'dark'"
+                class="mr-1 flex size-8 items-center justify-center rounded-md text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-100"
+                aria-label="Ubah tema"
+            >
+                <flux:icon.sun class="size-4 dark:hidden" />
+                <flux:icon.moon class="hidden size-4 dark:block" />
+            </button>
 
             <flux:dropdown position="top" align="end">
                 <flux:profile
