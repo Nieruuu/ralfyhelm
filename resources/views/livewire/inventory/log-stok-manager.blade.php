@@ -186,90 +186,162 @@ new class extends Component {
         </div>
     </flux:card>
 
-    {{-- Table --}}
-    <flux:table>
-        <flux:table.columns>
-            <flux:table.column>Tanggal</flux:table.column>
-            <flux:table.column>Tipe</flux:table.column>
-            <flux:table.column>Produk</flux:table.column>
-            <flux:table.column>Cabang</flux:table.column>
-            <flux:table.column>Qty</flux:table.column>
-            <flux:table.column>Referensi</flux:table.column>
-            <flux:table.column>Oleh</flux:table.column>
-            <flux:table.column>Catatan</flux:table.column>
-        </flux:table.columns>
+    {{-- Desktop Table (hidden on mobile) --}}
+    <div class="hidden lg:block">
+        <flux:table>
+            <flux:table.columns>
+                <flux:table.column>Tanggal</flux:table.column>
+                <flux:table.column>Tipe</flux:table.column>
+                <flux:table.column>Produk</flux:table.column>
+                <flux:table.column>Cabang</flux:table.column>
+                <flux:table.column>Qty</flux:table.column>
+                <flux:table.column>Referensi</flux:table.column>
+                <flux:table.column>Oleh</flux:table.column>
+                <flux:table.column>Catatan</flux:table.column>
+            </flux:table.columns>
 
-        <flux:table.rows>
-            @forelse ($this->movements as $movement)
-                <flux:table.row :key="$movement->id">
-                    {{-- Tanggal --}}
-                    <flux:table.cell>
-                        <div class="text-sm">{{ $movement->created_at->format('d M Y') }}</div>
-                        <div class="text-xs text-zinc-500">{{ $movement->created_at->format('H:i') }}</div>
-                    </flux:table.cell>
-                    
-                    {{-- Tipe --}}
-                    <flux:table.cell>
-                        <flux:badge 
-                            size="sm" 
-                            :color="$this->getTypeColor($movement->type)"
-                            class="flex items-center gap-1"
-                        >
-                            <flux:icon :name="$this->getTypeIcon($movement->type)" class="size-3" />
-                            {{ $this->getTypeLabel($movement->type) }}
-                        </flux:badge>
-                    </flux:table.cell>
-                    
-                    {{-- Produk --}}
-                    <flux:table.cell>
-                        <div class="font-medium">{{ $movement->product->name }}</div>
-                        <div class="text-xs text-zinc-500">{{ $movement->product->sku }}</div>
-                    </flux:table.cell>
-                    
-                    {{-- Cabang --}}
-                    <flux:table.cell>{{ $movement->store->name }}</flux:table.cell>
-                    
-                    {{-- Quantity --}}
-                    <flux:table.cell>
-                        <span class="font-mono font-medium {{ $movement->type === 'out' ? 'text-red-600' : 'text-green-600' }}">
+            <flux:table.rows>
+                @forelse ($this->movements as $movement)
+                    <flux:table.row :key="$movement->id">
+                        {{-- Tanggal --}}
+                        <flux:table.cell>
+                            <div class="text-sm">{{ $movement->created_at->format('d M Y') }}</div>
+                            <div class="text-xs text-zinc-500">{{ $movement->created_at->format('H:i') }}</div>
+                        </flux:table.cell>
+                        
+                        {{-- Tipe --}}
+                        <flux:table.cell>
+                            <flux:badge 
+                                size="sm" 
+                                :color="$this->getTypeColor($movement->type)"
+                                class="flex items-center gap-1"
+                            >
+                                <flux:icon :name="$this->getTypeIcon($movement->type)" class="size-3" />
+                                {{ $this->getTypeLabel($movement->type) }}
+                            </flux:badge>
+                        </flux:table.cell>
+                        
+                        {{-- Produk --}}
+                        <flux:table.cell>
+                            <div class="font-medium">{{ $movement->product->name }}</div>
+                            <div class="text-xs text-zinc-500">{{ $movement->product->sku }}</div>
+                        </flux:table.cell>
+                        
+                        {{-- Cabang --}}
+                        <flux:table.cell>{{ $movement->store->name }}</flux:table.cell>
+                        
+                        {{-- Quantity --}}
+                        <flux:table.cell>
+                            <span class="font-mono font-medium {{ $movement->type === 'out' ? 'text-red-600' : 'text-green-600' }}">
+                                {{ $movement->type === 'out' ? '-' : '+' }}{{ $movement->quantity }}
+                            </span>
+                        </flux:table.cell>
+                        
+                        {{-- Referensi --}}
+                        <flux:table.cell>
+                            @if ($movement->reference)
+                                <code class="text-xs bg-zinc-100 dark:bg-zinc-800 px-2 py-1 rounded">{{ $movement->reference }}</code>
+                            @else
+                                <span class="text-zinc-400">-</span>
+                            @endif
+                        </flux:table.cell>
+                        
+                        {{-- Oleh --}}
+                        <flux:table.cell>
+                            <div class="text-sm">{{ $movement->user->name }}</div>
+                        </flux:table.cell>
+                        
+                        {{-- Catatan --}}
+                        <flux:table.cell>
+                            <div class="text-sm truncate max-w-xs" title="{{ $movement->note }}">
+                                {{ $movement->note ?: '-' }}
+                            </div>
+                        </flux:table.cell>
+                    </flux:table.row>
+                @empty
+                    <flux:table.row>
+                        <flux:table.cell colspan="8" class="text-center text-zinc-500 py-8">
+                            @if ($search || $filterType || $filterStore || $filterProduct || $filterDateFrom || $filterDateTo)
+                                Tidak ada data yang cocok dengan filter
+                            @else
+                                Belum ada pergerakan stok. Silakan tambah stok masuk terlebih dahulu.
+                            @endif
+                        </flux:table.cell>
+                    </flux:table.row>
+                @endforelse
+            </flux:table.rows>
+        </flux:table>
+    </div>
+
+    {{-- Mobile Card View (hidden on desktop) --}}
+    <div class="lg:hidden space-y-3">
+        @forelse ($this->movements as $movement)
+            <div class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-700 p-4 shadow-sm">
+                {{-- Header: Tanggal & Tipe --}}
+                <div class="flex items-center justify-between mb-3">
+                    <div class="text-sm text-zinc-500">
+                        {{ $movement->created_at->format('d M Y') }} · {{ $movement->created_at->format('H:i') }}
+                    </div>
+                    <flux:badge 
+                        size="sm" 
+                        :color="$this->getTypeColor($movement->type)"
+                        class="flex items-center gap-1"
+                    >
+                        <flux:icon :name="$this->getTypeIcon($movement->type)" class="size-3" />
+                        {{ $this->getTypeLabel($movement->type) }}
+                    </flux:badge>
+                </div>
+
+                {{-- Produk --}}
+                <div class="mb-3">
+                    <div class="font-semibold text-zinc-900 dark:text-white">{{ $movement->product->name }}</div>
+                    <div class="text-xs text-zinc-500">{{ $movement->product->sku }}</div>
+                </div>
+
+                {{-- Info Grid --}}
+                <div class="grid grid-cols-2 gap-3 text-sm mb-3">
+                    <div>
+                        <div class="text-xs text-zinc-400">Cabang</div>
+                        <div class="font-medium">{{ $movement->store->name }}</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-zinc-400">Jumlah</div>
+                        <span class="font-mono font-semibold {{ $movement->type === 'out' ? 'text-red-600' : 'text-green-600' }}">
                             {{ $movement->type === 'out' ? '-' : '+' }}{{ $movement->quantity }}
                         </span>
-                    </flux:table.cell>
-                    
-                    {{-- Referensi --}}
-                    <flux:table.cell>
+                    </div>
+                    <div>
+                        <div class="text-xs text-zinc-400">Oleh</div>
+                        <div class="font-medium truncate">{{ $movement->user->name }}</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-zinc-400">Referensi</div>
                         @if ($movement->reference)
-                            <code class="text-xs bg-zinc-100 dark:bg-zinc-800 px-2 py-1 rounded">{{ $movement->reference }}</code>
+                            <code class="text-xs bg-zinc-100 dark:bg-zinc-800 px-1.5 py-0.5 rounded">{{ $movement->reference }}</code>
                         @else
                             <span class="text-zinc-400">-</span>
                         @endif
-                    </flux:table.cell>
-                    
-                    {{-- Oleh --}}
-                    <flux:table.cell>
-                        <div class="text-sm">{{ $movement->user->name }}</div>
-                    </flux:table.cell>
-                    
-                    {{-- Catatan --}}
-                    <flux:table.cell>
-                        <div class="text-sm truncate max-w-xs" title="{{ $movement->note }}">
-                            {{ $movement->note ?: '-' }}
-                        </div>
-                    </flux:table.cell>
-                </flux:table.row>
-            @empty
-                <flux:table.row>
-                    <flux:table.cell colspan="8" class="text-center text-zinc-500 py-8">
-                        @if ($search || $filterType || $filterStore || $filterProduct || $filterDateFrom || $filterDateTo)
-                            Tidak ada data yang cocok dengan filter
-                        @else
-                            Belum ada pergerakan stok. Silakan tambah stok masuk terlebih dahulu.
-                        @endif
-                    </flux:table.cell>
-                </flux:table.row>
-            @endforelse
-        </flux:table.rows>
-    </flux:table>
+                    </div>
+                </div>
+
+                {{-- Catatan --}}
+                @if ($movement->note)
+                    <div class="pt-3 border-t border-zinc-100 dark:border-zinc-800">
+                        <div class="text-xs text-zinc-400 mb-1">Catatan</div>
+                        <div class="text-sm text-zinc-600 dark:text-zinc-300">{{ $movement->note }}</div>
+                    </div>
+                @endif
+            </div>
+        @empty
+            <div class="text-center py-8 text-zinc-500">
+                @if ($search || $filterType || $filterStore || $filterProduct || $filterDateFrom || $filterDateTo)
+                    Tidak ada data yang cocok dengan filter
+                @else
+                    Belum ada pergerakan stok. Silakan tambah stok masuk terlebih dahulu.
+                @endif
+            </div>
+        @endforelse
+    </div>
 
     <div class="mt-4">
         {{ $this->movements->links() }}

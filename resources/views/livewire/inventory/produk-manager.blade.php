@@ -386,8 +386,8 @@ new class extends Component {
         @endif
     </div>
 
-    {{-- Table --}}
-    <div class="mt-6">
+    {{-- Desktop Table --}}
+    <div class="hidden lg:block mt-6">
         <flux:table>
             <flux:table.columns>
                 <flux:table.column>Gambar</flux:table.column>
@@ -509,6 +509,111 @@ new class extends Component {
             </flux:table.rows>
         </flux:table>
 
+        <div class="mt-4">
+            {{ $this->products->links() }}
+        </div>
+    </div>
+
+    {{-- Mobile Card View --}}
+    <div class="lg:hidden mt-6 space-y-3">
+        @forelse ($this->products as $product)
+            @php
+                $totalStock = $product->total_stock ?? 0;
+                $stockColor = $totalStock <= 5 ? 'red' : ($totalStock <= 10 ? 'yellow' : 'green');
+            @endphp
+            <div class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-700 p-4 shadow-sm">
+                {{-- Header: Gambar & Nama --}}
+                <div class="flex items-start gap-3 mb-3">
+                    @if ($product->image)
+                        <img src="{{ Storage::url($product->image) }}" alt="{{ $product->name }}" class="w-14 h-14 object-cover rounded-lg shrink-0">
+                    @else
+                        <div class="w-14 h-14 bg-zinc-200 dark:bg-zinc-700 rounded-lg flex items-center justify-center shrink-0">
+                            <flux:icon.photo class="size-6 text-zinc-400" />
+                        </div>
+                    @endif
+                    <div class="flex-1 min-w-0">
+                        <div class="font-semibold text-zinc-900 dark:text-white truncate">{{ $product->name }}</div>
+                        <div class="text-xs text-zinc-500">{{ $product->sku }}</div>
+                        @if ($product->deleted_at)
+                            <flux:badge size="sm" color="red" variant="pill" class="mt-1">Terhapus</flux:badge>
+                        @endif
+                    </div>
+                </div>
+
+                {{-- Info Grid --}}
+                <div class="grid grid-cols-2 gap-3 text-sm mb-3">
+                    <div>
+                        <div class="text-xs text-zinc-400">Kategori</div>
+                        <flux:badge size="sm" variant="pill" color="zinc">{{ $product->category->name }}</flux:badge>
+                    </div>
+                    <div>
+                        <div class="text-xs text-zinc-400">Harga</div>
+                        <div class="font-semibold">Rp {{ number_format($product->price, 0, ',', '.') }}</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-zinc-400">Stok</div>
+                        <flux:badge size="sm" variant="pill" :color="$stockColor">{{ $totalStock }}</flux:badge>
+                    </div>
+                </div>
+
+                {{-- Actions --}}
+                <div class="flex justify-end gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800">
+                    @if ($product->deleted_at)
+                        <flux:button 
+                            variant="ghost" 
+                            size="sm"
+                            class="text-green-600"
+                            wire:click="restore({{ $product->id }})"
+                            wire:confirm="Yakin ingin mengembalikan produk ini?"
+                        >
+                            <flux:icon.arrow-uturn-left class="size-4" />
+                            Kembalikan
+                        </flux:button>
+                        <flux:button 
+                            variant="ghost" 
+                            size="sm"
+                            class="text-red-600"
+                            wire:click="forceDelete({{ $product->id }})"
+                            wire:confirm="Hapus permanen?"
+                        >
+                            <flux:icon.trash class="size-4" />
+                            Hapus
+                        </flux:button>
+                    @else
+                        <flux:button 
+                            variant="ghost" 
+                            size="sm"
+                            x-on:click="$dispatch('modal-show', { name: 'produk-form' }); $wire.edit({{ $product->id }})"
+                        >
+                            <flux:icon.pencil class="size-4" />
+                            Edit
+                        </flux:button>
+                        <flux:button 
+                            variant="ghost" 
+                            size="sm"
+                            class="text-red-600"
+                            x-on:click="$dispatch('modal-show', { name: 'produk-delete' }); $wire.confirmDelete({{ $product->id }})"
+                        >
+                            <flux:icon.trash class="size-4" />
+                            Hapus
+                        </flux:button>
+                    @endif
+                </div>
+            </div>
+        @empty
+            <div class="text-center py-8 text-zinc-500">
+                @if ($search || $filterCategory)
+                    Tidak ada produk yang cocok dengan filter
+                @elseif ($filterStatus === 'deleted')
+                    Tidak ada produk yang terhapus.
+                @elseif ($filterStatus === 'all')
+                    Belum ada produk.
+                @else
+                    Belum ada produk aktif.
+                @endif
+            </div>
+        @endforelse
+        
         <div class="mt-4">
             {{ $this->products->links() }}
         </div>

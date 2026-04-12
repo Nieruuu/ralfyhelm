@@ -119,8 +119,8 @@ new class extends Component {
         </flux:button>
     </div>
 
-    {{-- Table --}}
-    <div class="mt-6">
+    {{-- Desktop Table --}}
+    <div class="hidden lg:block mt-6">
         <flux:table>
             <flux:table.columns>
                 <flux:table.column>Nama</flux:table.column>
@@ -170,6 +170,57 @@ new class extends Component {
                 @endforelse
             </flux:table.rows>
         </flux:table>
+
+        <div class="mt-4">
+            {{ $this->categories->links() }}
+        </div>
+    </div>
+
+    {{-- Mobile Card View --}}
+    <div class="lg:hidden mt-6 space-y-3">
+        @forelse ($this->categories as $category)
+            <div class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-700 p-4 shadow-sm">
+                {{-- Header: Nama & Badge --}}
+                <div class="flex items-center justify-between mb-2">
+                    <div class="font-semibold text-zinc-900 dark:text-white">{{ $category->name }}</div>
+                    <flux:badge size="sm" variant="pill" color="blue">{{ $category->products_count }} Produk</flux:badge>
+                </div>
+
+                {{-- Deskripsi --}}
+                <div class="text-sm text-zinc-500 dark:text-zinc-400 mb-3">
+                    {{ $category->description ?? 'Tidak ada deskripsi' }}
+                </div>
+
+                {{-- Actions --}}
+                <div class="flex justify-end gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800">
+                    <flux:button 
+                        variant="ghost" 
+                        size="sm"
+                        x-on:click="$dispatch('modal-show', { name: 'kategori-form' }); $wire.edit({{ $category->id }})"
+                    >
+                        <flux:icon.pencil class="size-4" />
+                        Edit
+                    </flux:button>
+                    <flux:button 
+                        variant="ghost" 
+                        size="sm"
+                        class="text-red-600"
+                        x-on:click="$dispatch('modal-show', { name: 'kategori-delete' }); $wire.confirmDelete({{ $category->id }})"
+                    >
+                        <flux:icon.trash class="size-4" />
+                        Hapus
+                    </flux:button>
+                </div>
+            </div>
+        @empty
+            <div class="text-center py-8 text-zinc-500">
+                @if ($search)
+                    Tidak ada kategori yang cocok dengan "{{ $search }}"
+                @else
+                    Belum ada kategori.
+                @endif
+            </div>
+        @endforelse
 
         <div class="mt-4">
             {{ $this->categories->links() }}
