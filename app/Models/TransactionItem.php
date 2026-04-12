@@ -16,6 +16,7 @@ class TransactionItem extends Model
         'unit_price',
         'discount_amount',
         'service_fee',
+        'service_note',
         'subtotal',
     ];
 

@@ -63,6 +63,26 @@
     border-color: var(--color-zinc-700);
 }
 
+/* Fix for search dropdown to appear above cards */
+.search-container {
+    position: relative;
+    z-index: 1000;
+}
+
+.search-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 99999 !important;
+}
+
+/* Ensure cart card is below search dropdown */
+.rh-card {
+    position: relative;
+    z-index: auto;
+}
+
 @utility rh-stat-card {
     position: relative;
     overflow: hidden;

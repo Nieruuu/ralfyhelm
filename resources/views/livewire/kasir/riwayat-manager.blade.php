@@ -372,23 +372,34 @@ new class extends Component {
                 {{-- Items --}}
                 <div class="mb-4">
                     @foreach ($this->selectedTransaction->items as $item)
+                        @php $isService = is_null($item->product_id); @endphp
                         <div class="mb-2">
-                            <div class="font-medium">{{ $item->product->name }}</div>
-                            <div class="flex justify-between text-xs">
-                                <span>{{ $item->quantity }} x Rp {{ number_format($item->unit_price, 0, ',', '.') }}</span>
-                                <span>Rp {{ number_format($item->unit_price * $item->quantity, 0, ',', '.') }}</span>
-                            </div>
-                            @if ($item->discount_amount > 0)
-                                <div class="flex justify-between text-xs text-red-600">
-                                    <span>Diskon:</span>
-                                    <span>-Rp {{ number_format($item->discount_amount * $item->quantity, 0, ',', '.') }}</span>
-                                </div>
-                            @endif
-                            @if ($item->service_fee > 0)
+                            @if ($isService)
+                                {{-- Service Item --}}
+                                <div class="font-medium">{{ $item->service_note ?? 'Jasa' }}</div>
                                 <div class="flex justify-between text-xs">
-                                    <span>Biaya Jasa:</span>
+                                    <span>Jasa Pemasangan</span>
                                     <span>Rp {{ number_format($item->service_fee * $item->quantity, 0, ',', '.') }}</span>
                                 </div>
+                            @else
+                                {{-- Product Item --}}
+                                <div class="font-medium">{{ $item->product->name ?? 'Produk' }}</div>
+                                <div class="flex justify-between text-xs">
+                                    <span>{{ $item->quantity }} x Rp {{ number_format($item->unit_price, 0, ',', '.') }}</span>
+                                    <span>Rp {{ number_format($item->unit_price * $item->quantity, 0, ',', '.') }}</span>
+                                </div>
+                                @if ($item->discount_amount > 0)
+                                    <div class="flex justify-between text-xs text-red-600">
+                                        <span>Diskon:</span>
+                                        <span>-Rp {{ number_format($item->discount_amount * $item->quantity, 0, ',', '.') }}</span>
+                                    </div>
+                                @endif
+                                @if ($item->service_fee > 0)
+                                    <div class="flex justify-between text-xs">
+                                        <span>Biaya Jasa:</span>
+                                        <span>Rp {{ number_format($item->service_fee * $item->quantity, 0, ',', '.') }}</span>
+                                    </div>
+                                @endif
                             @endif
                         </div>
                     @endforeach

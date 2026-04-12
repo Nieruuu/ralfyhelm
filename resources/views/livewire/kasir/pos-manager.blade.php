@@ -19,6 +19,10 @@ new class extends Component {
     // Cart (server-side)
     public array $cart = [];
 
+    // Service item form
+    public string $serviceNote = '';
+    public ?float $serviceFee = null;
+
     // Payment
     public string $paymentMethod = 'cash';
     public ?float $paidAmount = null;
@@ -159,6 +163,44 @@ new class extends Component {
         Flux::toast(variant: 'success', text: "{$product->name} ditambahkan ke keranjang");
     }
 
+    public function addServiceItem(): void
+    {
+        $this->assertStoreAuthorization();
+
+        try {
+            $this->validate([
+                'serviceNote' => 'required|string|max:255',
+                'serviceFee' => 'required|numeric|min:1',
+            ], [
+                'serviceNote.required' => 'Deskripsi jasa harus diisi.',
+                'serviceFee.required' => 'Biaya jasa harus diisi.',
+                'serviceFee.min' => 'Biaya jasa minimal Rp 1.',
+            ]);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            // Validation errors will be displayed automatically
+            return;
+        }
+
+        $this->cart[] = [
+            'product_id' => null,
+            'name' => $this->serviceNote,
+            'sku' => null,
+            'price' => 0,
+            'original_price' => 0,
+            'quantity' => 1,
+            'discount_amount' => 0,
+            'service_fee' => $this->serviceFee,
+            'service_note' => $this->serviceNote,
+            'available_stock' => null,
+            'is_service' => true,
+        ];
+
+        $this->serviceNote = '';
+        $this->serviceFee = null;
+        $this->calculateTotals();
+        Flux::toast(variant: 'success', text: 'Jasa ditambahkan ke keranjang');
+    }
+
     public function removeFromCart(int $index): void
     {
         unset($this->cart[$index]);
@@ -170,10 +212,12 @@ new class extends Component {
     {
         if (!isset($this->cart[$index])) return;
 
+        $isService = !empty($this->cart[$index]['is_service']);
+
         switch ($field) {
             case 'quantity':
                 $qty = max(1, intval($value));
-                if ($qty > $this->cart[$index]['available_stock']) {
+                if (!$isService && $qty > $this->cart[$index]['available_stock']) {
                     Flux::toast(variant: 'warning', text: 'Stok tidak mencukupi!');
                     $qty = $this->cart[$index]['available_stock'];
                 }
@@ -190,6 +234,11 @@ new class extends Component {
 
             case 'service_fee':
                 $this->cart[$index]['service_fee'] = max(0, floatval($value));
+                break;
+
+            case 'service_note':
+                $this->cart[$index]['service_note'] = strval($value);
+                $this->cart[$index]['name'] = strval($value);
                 break;
         }
 
@@ -269,8 +318,10 @@ new class extends Component {
 
             try {
                 DB::transaction(function () {
-                    // Re-validate stock with row lock
+                    // Re-validate stock with row lock (skip service items)
                     foreach ($this->cart as $item) {
+                        if (!empty($item['is_service'])) continue;
+
                         $productStock = ProductStock::where('product_id', $item['product_id'])
                             ->where('store_id', $this->selectedStoreId)
                             ->lockForUpdate()
@@ -299,15 +350,21 @@ new class extends Component {
 
                     // Create transaction items & update stock
                     foreach ($this->cart as $item) {
+                        $isService = !empty($item['is_service']);
+
                         TransactionItem::create([
                             'transaction_id' => $transaction->id,
-                            'product_id' => $item['product_id'],
+                            'product_id' => $isService ? null : $item['product_id'],
                             'quantity' => $item['quantity'],
                             'unit_price' => $item['price'],
                             'discount_amount' => $item['discount_amount'],
                             'service_fee' => $item['service_fee'],
+                            'service_note' => $item['service_note'] ?? null,
                             'subtotal' => $item['subtotal'],
                         ]);
+
+                        // Skip stock deduction for service-only items
+                        if ($isService) continue;
 
                         $productStock = ProductStock::where('product_id', $item['product_id'])
                             ->where('store_id', $this->selectedStoreId)
@@ -397,9 +454,9 @@ new class extends Component {
         {{-- KOLOM KIRI: Search & Keranjang --}}
         <div class="flex flex-1 min-h-0 flex-col gap-4 order-1">
             {{-- Search Bar --}}
-            <div class="rh-card rh-animate-in shrink-0 p-4" style="animation-delay:60ms">
+            <div class="rh-card rh-animate-in shrink-0 p-4" style="animation-delay:60ms; z-index: 10; position: relative;">
                 <div class="flex flex-col gap-3 sm:flex-row">
-                    <div class="relative flex-1">
+                    <div class="search-container relative flex-1">
                         <flux:input
                             wire:model.live.debounce.300ms="search"
                             placeholder="Cari produk (nama / SKU)..."
@@ -413,7 +470,7 @@ new class extends Component {
 
                         {{-- Search Results Dropdown --}}
                         @if (!empty($search) && $this->products->count() > 0)
-                            <div class="absolute z-40 mt-2 w-full overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xl shadow-zinc-900/10 dark:border-zinc-700 dark:bg-zinc-900 dark:shadow-black/40">
+                            <div class="search-dropdown absolute mt-2 w-full overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900" style="max-height: 300px; overflow-y: auto;">
                                 <div class="max-h-72 overflow-y-auto">
                                     @foreach ($this->products as $product)
                                         @php $stock = $product->productStocks->first()?->quantity ?? 0; @endphp
@@ -447,7 +504,7 @@ new class extends Component {
                                 </div>
                             </div>
                         @elseif (!empty($search) && $this->products->count() === 0)
-                            <div class="absolute z-40 mt-2 w-full rounded-xl border border-zinc-200 bg-white p-4 text-center text-sm text-zinc-500 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
+                            <div class="search-dropdown absolute mt-2 w-full rounded-xl border border-zinc-200 bg-white p-4 text-center text-sm text-zinc-500 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
                                 <flux:icon.magnifying-glass class="mx-auto mb-1 size-5 text-zinc-400" />
                                 Produk tidak ditemukan
                             </div>
@@ -472,11 +529,20 @@ new class extends Component {
                             </flux:select>
                         @endif
                     </div>
+
+                    {{-- Tambah Jasa Button --}}
+                    <div class="shrink-0">
+                        <flux:button type="button" variant="ghost" size="sm" x-on:click="$dispatch('modal-show', { name: 'tambah-jasa' })" class="inline-flex h-10 items-center gap-2 whitespace-nowrap border border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-400 dark:hover:bg-amber-500/20">
+                            <flux:icon.wrench-screwdriver class="size-4 shrink-0" />
+                            <span class="hidden sm:inline">Tambah Jasa</span>
+                            <span class="sm:hidden">Jasa</span>
+                        </flux:button>
+                    </div>
                 </div>
             </div>
 
             {{-- Cart Items --}}
-            <div class="rh-card rh-animate-in flex min-h-[320px] flex-1 flex-col p-5 lg:min-h-0" style="animation-delay:120ms">
+            <div class="rh-card rh-animate-in flex min-h-[320px] flex-1 flex-col p-5 lg:min-h-0" style="animation-delay:120ms; z-index: 1;">
                 <div class="mb-4 flex shrink-0 items-center justify-between">
                     <div class="flex items-center gap-2">
                         <div class="flex size-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600 ring-1 ring-inset ring-brand-100 dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-500/20">
@@ -514,81 +580,140 @@ new class extends Component {
                     @else
                         <ul class="space-y-3">
                             @foreach ($cart as $index => $item)
-                                <li class="rh-animate-in group rounded-xl border border-zinc-200 bg-white p-3 transition-colors hover:border-brand-200 dark:border-zinc-700 dark:bg-zinc-800 dark:hover:border-brand-500/30" style="animation-delay:{{ $index * 40 }}ms">
-                                    {{-- Header: Name & Delete --}}
-                                    <div class="mb-2.5 flex items-start justify-between gap-3">
-                                        <div class="min-w-0 flex-1">
-                                            <div class="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $item['name'] }}</div>
-                                            <div class="mt-0.5 flex items-center gap-2 text-xs text-zinc-500">
-                                                <span class="font-mono">{{ $item['sku'] }}</span>
-                                                <span>·</span>
-                                                <span>Stok: {{ $item['available_stock'] }}</span>
+                                <li class="rh-animate-in group rounded-xl border p-3 transition-colors
+                                    {{ !empty($item['is_service'])
+                                        ? 'border-amber-200 bg-amber-50/50 hover:border-amber-300 dark:border-amber-500/30 dark:bg-amber-500/5 dark:hover:border-amber-500/50'
+                                        : 'border-zinc-200 bg-white hover:border-brand-200 dark:border-zinc-700 dark:bg-zinc-800 dark:hover:border-brand-500/30' }}"
+                                    style="animation-delay:{{ $index * 40 }}ms"
+                                >
+                                    @if (!empty($item['is_service']))
+                                        {{-- SERVICE ITEM CARD --}}
+                                        <div class="mb-2.5 flex items-start justify-between gap-3">
+                                            <div class="flex items-center gap-2 min-w-0 flex-1">
+                                                <div class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400">
+                                                    <flux:icon.wrench-screwdriver class="size-4" />
+                                                </div>
+                                                <div class="min-w-0 flex-1">
+                                                    <div class="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $item['name'] }}</div>
+                                                    <div class="mt-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">Jasa / Service</div>
+                                                </div>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                wire:click="removeFromCart({{ $index }})"
+                                                class="shrink-0 rounded-md p-1 text-zinc-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
+                                                aria-label="Hapus item"
+                                            >
+                                                <flux:icon.x-mark class="size-4" />
+                                            </button>
+                                        </div>
+
+                                        {{-- Service editable fields --}}
+                                        <div class="grid grid-cols-2 gap-2 text-xs">
+                                            <div>
+                                                <label class="mb-1 block text-[10px] font-medium uppercase tracking-wide text-zinc-500">Catatan Jasa</label>
+                                                <input
+                                                    type="text"
+                                                    value="{{ $item['service_note'] ?? $item['name'] }}"
+                                                    wire:change="updateCartItem({{ $index }}, 'service_note', $event.target.value)"
+                                                    class="h-9 w-full rounded-lg border border-amber-200 bg-white px-2 text-sm text-zinc-900 transition-colors focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 dark:border-amber-500/30 dark:bg-zinc-800 dark:text-zinc-100"
+                                                >
+                                            </div>
+                                            <div>
+                                                <label class="mb-1 block text-[10px] font-medium uppercase tracking-wide text-zinc-500">Biaya Jasa</label>
+                                                <input
+                                                    type="number"
+                                                    min="0"
+                                                    value="{{ $item['service_fee'] }}"
+                                                    wire:change="updateCartItem({{ $index }}, 'service_fee', $event.target.value)"
+                                                    class="h-9 w-full rounded-lg border border-amber-200 bg-white px-2 text-center text-sm font-medium tabular-nums text-zinc-900 transition-colors focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 dark:border-amber-500/30 dark:bg-zinc-800 dark:text-zinc-100"
+                                                >
                                             </div>
                                         </div>
-                                        <button
-                                            type="button"
-                                            wire:click="removeFromCart({{ $index }})"
-                                            class="shrink-0 rounded-md p-1 text-zinc-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
-                                            aria-label="Hapus item"
-                                        >
-                                            <flux:icon.x-mark class="size-4" />
-                                        </button>
-                                    </div>
 
-                                    {{-- Editable Fields --}}
-                                    <div class="grid grid-cols-4 gap-2 text-xs">
-                                        <div>
-                                            <label class="mb-1 block text-[10px] font-medium uppercase tracking-wide text-zinc-500">Qty</label>
-                                            <input
-                                                type="number"
-                                                min="1"
-                                                max="{{ $item['available_stock'] }}"
-                                                value="{{ $item['quantity'] }}"
-                                                wire:change="updateCartItem({{ $index }}, 'quantity', $event.target.value)"
-                                                class="h-9 w-full rounded-lg border border-zinc-200 bg-white px-2 text-center text-sm font-medium text-zinc-900 tabular-nums transition-colors focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
-                                            >
+                                        {{-- Subtotal --}}
+                                        <div class="mt-3 flex items-center justify-between border-t border-dashed border-amber-200 pt-2 dark:border-amber-500/20">
+                                            <span class="text-[11px] font-medium uppercase tracking-wide text-zinc-500">Subtotal</span>
+                                            <span class="text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
+                                                Rp {{ number_format($this->getItemSubtotal($item), 0, ',', '.') }}
+                                            </span>
                                         </div>
-                                        <div>
-                                            <label class="mb-1 block text-[10px] font-medium uppercase tracking-wide text-zinc-500">Harga</label>
-                                            <input
-                                                type="number"
-                                                min="0"
-                                                value="{{ $item['price'] }}"
-                                                wire:change="updateCartItem({{ $index }}, 'price', $event.target.value)"
-                                                class="h-9 w-full rounded-lg border border-zinc-200 bg-white px-2 text-center text-sm tabular-nums text-zinc-900 transition-colors focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                                    @else
+                                        {{-- PRODUCT ITEM CARD --}}
+                                        <div class="mb-2.5 flex items-start justify-between gap-3">
+                                            <div class="min-w-0 flex-1">
+                                                <div class="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $item['name'] }}</div>
+                                                <div class="mt-0.5 flex items-center gap-2 text-xs text-zinc-500">
+                                                    <span class="font-mono">{{ $item['sku'] }}</span>
+                                                    <span>·</span>
+                                                    <span>Stok: {{ $item['available_stock'] }}</span>
+                                                </div>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                wire:click="removeFromCart({{ $index }})"
+                                                class="shrink-0 rounded-md p-1 text-zinc-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10 dark:hover:text-rose-400"
+                                                aria-label="Hapus item"
                                             >
+                                                <flux:icon.x-mark class="size-4" />
+                                            </button>
                                         </div>
-                                        <div>
-                                            <label class="mb-1 block text-[10px] font-medium uppercase tracking-wide text-zinc-500">Diskon</label>
-                                            <input
-                                                type="number"
-                                                min="0"
-                                                value="{{ $item['discount_amount'] }}"
-                                                wire:change="updateCartItem({{ $index }}, 'discount', $event.target.value)"
-                                                class="h-9 w-full rounded-lg border border-zinc-200 bg-white px-2 text-center text-sm tabular-nums text-zinc-900 transition-colors focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
-                                                placeholder="0"
-                                            >
-                                        </div>
-                                        <div>
-                                            <label class="mb-1 block text-[10px] font-medium uppercase tracking-wide text-zinc-500">Jasa</label>
-                                            <input
-                                                type="number"
-                                                min="0"
-                                                value="{{ $item['service_fee'] }}"
-                                                wire:change="updateCartItem({{ $index }}, 'service_fee', $event.target.value)"
-                                                class="h-9 w-full rounded-lg border border-zinc-200 bg-white px-2 text-center text-sm tabular-nums text-zinc-900 transition-colors focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
-                                                placeholder="0"
-                                            >
-                                        </div>
-                                    </div>
 
-                                    {{-- Subtotal --}}
-                                    <div class="mt-3 flex items-center justify-between border-t border-dashed border-zinc-200 pt-2 dark:border-zinc-700">
-                                        <span class="text-[11px] font-medium uppercase tracking-wide text-zinc-500">Subtotal</span>
-                                        <span class="text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
-                                            Rp {{ number_format($this->getItemSubtotal($item), 0, ',', '.') }}
-                                        </span>
-                                    </div>
+                                        {{-- Editable Fields --}}
+                                        <div class="grid grid-cols-4 gap-2 text-xs">
+                                            <div>
+                                                <label class="mb-1 block text-[10px] font-medium uppercase tracking-wide text-zinc-500">Qty</label>
+                                                <input
+                                                    type="number"
+                                                    min="1"
+                                                    max="{{ $item['available_stock'] }}"
+                                                    value="{{ $item['quantity'] }}"
+                                                    wire:change="updateCartItem({{ $index }}, 'quantity', $event.target.value)"
+                                                    class="h-9 w-full rounded-lg border border-zinc-200 bg-white px-2 text-center text-sm font-medium text-zinc-900 tabular-nums transition-colors focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                                                >
+                                            </div>
+                                            <div>
+                                                <label class="mb-1 block text-[10px] font-medium uppercase tracking-wide text-zinc-500">Harga</label>
+                                                <input
+                                                    type="number"
+                                                    min="0"
+                                                    value="{{ $item['price'] }}"
+                                                    wire:change="updateCartItem({{ $index }}, 'price', $event.target.value)"
+                                                    class="h-9 w-full rounded-lg border border-zinc-200 bg-white px-2 text-center text-sm tabular-nums text-zinc-900 transition-colors focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                                                >
+                                            </div>
+                                            <div>
+                                                <label class="mb-1 block text-[10px] font-medium uppercase tracking-wide text-zinc-500">Diskon</label>
+                                                <input
+                                                    type="number"
+                                                    min="0"
+                                                    value="{{ $item['discount_amount'] }}"
+                                                    wire:change="updateCartItem({{ $index }}, 'discount', $event.target.value)"
+                                                    class="h-9 w-full rounded-lg border border-zinc-200 bg-white px-2 text-center text-sm tabular-nums text-zinc-900 transition-colors focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                                                    placeholder="0"
+                                                >
+                                            </div>
+                                            <div>
+                                                <label class="mb-1 block text-[10px] font-medium uppercase tracking-wide text-zinc-500">Jasa</label>
+                                                <input
+                                                    type="number"
+                                                    min="0"
+                                                    value="{{ $item['service_fee'] }}"
+                                                    wire:change="updateCartItem({{ $index }}, 'service_fee', $event.target.value)"
+                                                    class="h-9 w-full rounded-lg border border-zinc-200 bg-white px-2 text-center text-sm tabular-nums text-zinc-900 transition-colors focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                                                    placeholder="0"
+                                                >
+                                            </div>
+                                        </div>
+
+                                        {{-- Subtotal --}}
+                                        <div class="mt-3 flex items-center justify-between border-t border-dashed border-zinc-200 pt-2 dark:border-zinc-700">
+                                            <span class="text-[11px] font-medium uppercase tracking-wide text-zinc-500">Subtotal</span>
+                                            <span class="text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
+                                                Rp {{ number_format($this->getItemSubtotal($item), 0, ',', '.') }}
+                                            </span>
+                                        </div>
+                                    @endif
                                 </li>
                             @endforeach
                         </ul>
@@ -744,4 +869,54 @@ new class extends Component {
             </div>
         </div>
     </div>
+
+    {{-- Modal Tambah Jasa --}}
+    <flux:modal name="tambah-jasa" class="max-w-md">
+        <div class="space-y-5">
+            <div>
+                <div class="mb-1 flex items-center gap-2">
+                    <div class="flex size-8 items-center justify-center rounded-lg bg-amber-100 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400">
+                        <flux:icon.wrench-screwdriver class="size-4" />
+                    </div>
+                    <flux:heading size="lg">Tambah Jasa</flux:heading>
+                </div>
+                <flux:subheading>Tambahkan jasa pemasangan atau servis</flux:subheading>
+            </div>
+
+            <div class="space-y-4">
+                <flux:textarea
+                    wire:model="serviceNote"
+                    label="Deskripsi Jasa"
+                    placeholder="Contoh: Pasang spion motor, Servis helm, dll"
+                    rows="3"
+                    required
+                />
+
+                <flux:input
+                    wire:model="serviceFee"
+                    type="number"
+                    label="Biaya Jasa (Rp)"
+                    placeholder="0"
+                    min="1"
+                    required
+                >
+                    <x-slot name="prefix">Rp</x-slot>
+                </flux:input>
+            </div>
+
+            <div class="flex justify-end gap-2">
+                <flux:modal.close>
+                    <flux:button variant="ghost">Batal</flux:button>
+                </flux:modal.close>
+                <flux:button
+                    type="button"
+                    variant="primary"
+                    x-on:click="$dispatch('modal-close', { name: 'tambah-jasa' }); $wire.addServiceItem()"
+                >
+                    <flux:icon.plus class="size-4" />
+                    Tambah ke Keranjang
+                </flux:button>
+            </div>
+        </div>
+    </flux:modal>
 </div>
