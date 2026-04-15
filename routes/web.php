@@ -56,20 +56,24 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     // Admin Routes (admin, owner only)
-    Route::prefix('admin')->name('inventory.')->middleware(function ($request, $next) {
+    $adminGate = function () {
         if (!Auth::user()->hasAnyRole(['admin', 'owner'])) {
-            return redirect()->route('kasir.pos')
-                ->with('error', 'Anda tidak memiliki akses ke halaman admin.');
+            throw new \Illuminate\Http\Exceptions\HttpResponseException(
+                redirect()->route('kasir.pos')
+                    ->with('error', 'Anda tidak memiliki akses ke halaman admin.')
+            );
         }
-        return $next($request);
-    })->group(function () {
-        Route::get('/', fn () => view('pages.inventory.dashboard'))->name('dashboard');
-        Route::get('/produk', fn () => view('pages.inventory.produk'))->name('produk');
-        Route::get('/kategori', fn () => view('pages.inventory.kategori'))->name('kategori');
-        Route::get('/stok-masuk', fn () => view('pages.inventory.stok-masuk'))->name('stok-masuk');
-        Route::get('/pergerakan-stok', fn () => view('pages.inventory.pergerakan-stok'))->name('pergerakan-stok');
-        Route::get('/pengguna', fn () => view('pages.inventory.pengguna'))->name('pengguna');
-        Route::get('/pengaturan', fn () => view('pages.inventory.pengaturan'))->name('pengaturan');
+    };
+
+    Route::prefix('admin')->name('inventory.')->group(function () use ($adminGate) {
+        Route::get('/', function () use ($adminGate) { $adminGate(); return view('pages.inventory.dashboard'); })->name('dashboard');
+        Route::get('/produk', function () use ($adminGate) { $adminGate(); return view('pages.inventory.produk'); })->name('produk');
+        Route::get('/kategori', function () use ($adminGate) { $adminGate(); return view('pages.inventory.kategori'); })->name('kategori');
+        Route::get('/stok-masuk', function () use ($adminGate) { $adminGate(); return view('pages.inventory.stok-masuk'); })->name('stok-masuk');
+        Route::get('/stok-keluar', function () use ($adminGate) { $adminGate(); return view('pages.inventory.stok-keluar'); })->name('stok-keluar');
+        Route::get('/pergerakan-stok', function () use ($adminGate) { $adminGate(); return view('pages.inventory.pergerakan-stok'); })->name('pergerakan-stok');
+        Route::get('/pengguna', function () use ($adminGate) { $adminGate(); return view('pages.inventory.pengguna'); })->name('pengguna');
+        Route::get('/pengaturan', function () use ($adminGate) { $adminGate(); return view('pages.inventory.pengaturan'); })->name('pengaturan');
     });
 });
 

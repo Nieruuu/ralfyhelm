@@ -114,7 +114,7 @@ new class extends Component {
         return match ($type) {
             'in' => 'arrow-down',
             'out' => 'arrow-up',
-            'adjustment' => 'arrows-up-down',
+            'adjustment' => 'arrow-up',
             default => 'minus',
         };
     }
@@ -232,8 +232,8 @@ new class extends Component {
                         
                         {{-- Quantity --}}
                         <flux:table.cell>
-                            <span class="font-mono font-medium {{ $movement->type === 'out' ? 'text-red-600' : 'text-green-600' }}">
-                                {{ $movement->type === 'out' ? '-' : '+' }}{{ $movement->quantity }}
+                            <span class="font-mono font-medium {{ in_array($movement->type, ['out', 'adjustment'], true) ? 'text-red-600' : 'text-green-600' }}">
+                                {{ in_array($movement->type, ['out', 'adjustment'], true) ? '-' : '+' }}{{ $movement->quantity }}
                             </span>
                         </flux:table.cell>
                         
@@ -306,8 +306,8 @@ new class extends Component {
                     </div>
                     <div>
                         <div class="text-xs text-zinc-400">Jumlah</div>
-                        <span class="font-mono font-semibold {{ $movement->type === 'out' ? 'text-red-600' : 'text-green-600' }}">
-                            {{ $movement->type === 'out' ? '-' : '+' }}{{ $movement->quantity }}
+                        <span class="font-mono font-semibold {{ in_array($movement->type, ['out', 'adjustment'], true) ? 'text-red-600' : 'text-green-600' }}">
+                            {{ in_array($movement->type, ['out', 'adjustment'], true) ? '-' : '+' }}{{ $movement->quantity }}
                         </span>
                     </div>
                     <div>

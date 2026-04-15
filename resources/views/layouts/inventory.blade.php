@@ -34,6 +34,9 @@
                     <flux:sidebar.item icon="archive-box-arrow-down" :href="route('inventory.stok-masuk')" :current="request()->routeIs('inventory.stok-masuk')" wire:navigate>
                         Stok Masuk
                     </flux:sidebar.item>
+                    <flux:sidebar.item icon="archive-box-x-mark" :href="route('inventory.stok-keluar')" :current="request()->routeIs('inventory.stok-keluar')" wire:navigate>
+                        Stok Keluar
+                    </flux:sidebar.item>
                     <flux:sidebar.item icon="arrows-right-left" :href="route('inventory.pergerakan-stok')" :current="request()->routeIs('inventory.pergerakan-stok')" wire:navigate>
                         Pergerakan Stok
                     </flux:sidebar.item>
