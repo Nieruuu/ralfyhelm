@@ -1,0 +1,76 @@
+# =============================================================================
+# Docker Ignore File
+# =============================================================================
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Docker files (don't include in build context)
+Dockerfile
+docker-compose.yml
+.dockerignore
+docker/
+
+# Node modules (will be installed in container)
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Composer vendor (will be installed in container)
+vendor/
+
+# Laravel storage (will be mounted as volume)
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/app/public/*
+!storage/app/public/.gitignore
+!storage/framework/cache/.gitignore
+!storage/framework/sessions/.gitignore
+!storage/framework/views/.gitignore
+!storage/logs/.gitignore
+
+# Bootstrap cache
+bootstrap/cache/*
+!bootstrap/cache/.gitignore
+
+# Environment files (will be set via docker-compose)
+.env
+.env.backup
+.env.production
+
+# IDE
+.idea
+.vscode
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Testing
+phpunit.xml
+phpunit.xml.dist
+.env.testing
+.env.ci
+/tests
+
+# Build artifacts
+dist/
+build/
+*.tar.gz
+
+# Documentation
+*.md
+!README.md
+deploy/
+
+# CI/CD
+.github/
+.gitlab-ci.yml
+.travis.yml

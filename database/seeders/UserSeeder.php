@@ -17,7 +17,7 @@ class UserSeeder extends Seeder
         $admin = User::create([
             'name'     => 'Admin Rafly Helm',
             'email'    => 'admin@raflyhelm.com',
-            'password' => Hash::make('password'),
+            'password' => Hash::make('raflyhelm23!'),
             'store_id' => $store1->id,
         ]);
         $admin->assignRole('admin');
@@ -25,7 +25,7 @@ class UserSeeder extends Seeder
         $kasir1 = User::create([
             'name'     => 'Kasir Cabang Utama',
             'email'    => 'kasir1@raflyhelm.com',
-            'password' => Hash::make('password'),
+            'password' => Hash::make('raflyhelm23!'),
             'store_id' => $store1->id,
         ]);
         $kasir1->assignRole('kasir');

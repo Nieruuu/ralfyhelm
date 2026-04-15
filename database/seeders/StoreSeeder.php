@@ -10,14 +10,14 @@ class StoreSeeder extends Seeder
     public function run(): void
     {
         Store::create([
-            'name'    => 'Rafly Helm - Cabang Utama',
-            'address' => 'Jl. Raya Pondok Gede No. 12, Jakarta Timur',
-            'phone'   => '021-8765432',
+            'name'    => 'Rafly Helm - Cabang Kios Utama',
+            'address' => 'Jl. Cassa Rt. 007/06. No.40 Kebon Kosong Kecamatan Kemayoran Kota Jakarta Pusat Daerah Khusus Ibukota Jakarta 10630 Indonesia',
+            'phone'   => '085218266746',
         ]);
 
         Store::create([
-            'name'    => 'Rafly Helm - Cabang 2',
-            'address' => 'Jl. TB Simatupang No. 45, Jakarta Selatan',
+            'name'    => 'Rafly Helm - Cabang Jembatan',
+            'address' => 'Jl. HJ. Ung',
             'phone'   => '021-7654321',
         ]);
     }
