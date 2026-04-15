@@ -1,33 +1,29 @@
 version: '3.8'
 
 services:
-  # ============================================================================
-  # MySQL Database (Start first)
-  # ============================================================================
+  # MySQL Database
   mysql:
     image: mysql:8.0
     container_name: raflyhelm-mysql
     restart: unless-stopped
     ports:
-      - "3307:3306"
+      - "3306:3306"
     environment:
-      MYSQL_ROOT_PASSWORD: root_secret_password
-      MYSQL_DATABASE: raflyhelm
-      MYSQL_USER: raflyhelm
-      MYSQL_PASSWORD: raflyhelm_secret
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_password}
+      MYSQL_DATABASE: ${DB_DATABASE:-raflyhelm}
+      MYSQL_USER: ${DB_USERNAME:-raflyhelm}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-raflyhelm_password}
     volumes:
       - mysql-data:/var/lib/mysql
     networks:
       - raflyhelm-network
-    command: --default-authentication-plugin=mysql_native_password
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
-      timeout: 20s
-      retries: 10
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
-  # ============================================================================
   # Laravel Application
-  # ============================================================================
   app:
     build:
       context: .
@@ -37,38 +33,36 @@ services:
     working_dir: /var/www/html
     volumes:
       - ./:/var/www/html
-      - /var/www/html/vendor
-      - /var/www/html/node_modules
+      - vendor-data:/var/www/html/vendor
+      - node_modules-data:/var/www/html/node_modules
     networks:
       - raflyhelm-network
     environment:
-      - APP_ENV=local
-      - APP_DEBUG=true
-      - APP_URL=http://localhost:8080
+      - APP_ENV=${APP_ENV:-production}
+      - APP_DEBUG=${APP_DEBUG:-false}
+      - APP_URL=${APP_URL:-http://localhost}
+      - APP_KEY=${APP_KEY}
       - DB_CONNECTION=mysql
       - DB_HOST=mysql
       - DB_PORT=3306
-      - DB_DATABASE=raflyhelm
-      - DB_USERNAME=raflyhelm
-      - DB_PASSWORD=raflyhelm_secret
+      - DB_DATABASE=${DB_DATABASE:-raflyhelm}
+      - DB_USERNAME=${DB_USERNAME:-raflyhelm}
+      - DB_PASSWORD=${DB_PASSWORD:-raflyhelm_password}
       - SESSION_DRIVER=file
-      - SESSION_DOMAIN=null
-      - FORTIFY_HOME=/dashboard
-      - QUEUE_CONNECTION=sync
       - CACHE_STORE=file
+      - QUEUE_CONNECTION=sync
+      - FORTIFY_HOME=/dashboard
     depends_on:
       mysql:
         condition: service_healthy
 
-  # ============================================================================
   # Nginx Web Server
-  # ============================================================================
   nginx:
     image: nginx:alpine
     container_name: raflyhelm-nginx
     restart: unless-stopped
     ports:
-      - "8080:80"
+      - "80:80"
     volumes:
       - ./:/var/www/html
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
@@ -77,9 +71,7 @@ services:
     depends_on:
       - app
 
-  # ============================================================================
-  # n8n Automation (Optional - can be disabled)
-  # ============================================================================
+  # n8n Automation
   n8n:
     image: n8nio/n8n:latest
     container_name: raflyhelm-n8n
@@ -88,19 +80,18 @@ services:
       - "5678:5678"
     environment:
       - N8N_BASIC_AUTH_ACTIVE=true
-      - N8N_BASIC_AUTH_USER=admin
-      - N8N_BASIC_AUTH_PASSWORD=raflyhelm_n8n
-      - N8N_HOST=localhost
+      - N8N_BASIC_AUTH_USER=${N8N_USER:-admin}
+      - N8N_BASIC_AUTH_PASSWORD=${N8N_PASSWORD:-n8n_password}
+      - N8N_HOST=${N8N_HOST:-localhost}
       - N8N_PORT=5678
       - N8N_PROTOCOL=http
-      - NODE_ENV=production
       - GENERIC_TIMEZONE=Asia/Jakarta
     volumes:
       - n8n-data:/home/node/.n8n
     networks:
       - raflyhelm-network
-    profiles:
-      - with-n8n
+    depends_on:
+      - mysql
 
 networks:
   raflyhelm-network:
@@ -108,4 +99,6 @@ networks:
 
 volumes:
   mysql-data:
+  vendor-data:
+  node_modules-data:
   n8n-data:
