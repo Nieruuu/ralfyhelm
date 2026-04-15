@@ -2,7 +2,31 @@ version: '3.8'
 
 services:
   # ============================================================================
-  # Laravel Application (PHP-FPM + Nginx)
+  # MySQL Database (Start first)
+  # ============================================================================
+  mysql:
+    image: mysql:8.0
+    container_name: raflyhelm-mysql
+    restart: unless-stopped
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root_secret_password
+      MYSQL_DATABASE: raflyhelm
+      MYSQL_USER: raflyhelm
+      MYSQL_PASSWORD: raflyhelm_secret
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - raflyhelm-network
+    command: --default-authentication-plugin=mysql_native_password
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  # ============================================================================
+  # Laravel Application
   # ============================================================================
   app:
     build:
@@ -12,14 +36,14 @@ services:
     restart: unless-stopped
     working_dir: /var/www/html
     volumes:
-      - ./:/var/www/html:delegated
-      - ./storage:/var/www/html/storage:delegated
-      - ./bootstrap/cache:/var/www/html/bootstrap/cache:delegated
+      - ./:/var/www/html
+      - /var/www/html/vendor
+      - /var/www/html/node_modules
     networks:
       - raflyhelm-network
     environment:
-      - APP_ENV=production
-      - APP_DEBUG=false
+      - APP_ENV=local
+      - APP_DEBUG=true
       - APP_URL=http://localhost:8080
       - DB_CONNECTION=mysql
       - DB_HOST=mysql
@@ -27,21 +51,14 @@ services:
       - DB_DATABASE=raflyhelm
       - DB_USERNAME=raflyhelm
       - DB_PASSWORD=raflyhelm_secret
-      - SESSION_DRIVER=database
+      - SESSION_DRIVER=file
       - SESSION_DOMAIN=null
       - FORTIFY_HOME=/dashboard
-      - QUEUE_CONNECTION=database
+      - QUEUE_CONNECTION=sync
       - CACHE_STORE=file
     depends_on:
-      - mysql
-    command: >
-      sh -c "
-        composer install --no-dev --optimize-autoloader --no-interaction &&
-        php artisan config:cache &&
-        php artisan route:cache &&
-        php artisan view:cache &&
-        php-fpm
-      "
+      mysql:
+        condition: service_healthy
 
   # ============================================================================
   # Nginx Web Server
@@ -53,7 +70,7 @@ services:
     ports:
       - "8080:80"
     volumes:
-      - ./:/var/www/html:delegated
+      - ./:/var/www/html
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
     networks:
       - raflyhelm-network
@@ -61,28 +78,7 @@ services:
       - app
 
   # ============================================================================
-  # MySQL Database
-  # ============================================================================
-  mysql:
-    image: mysql:8.0
-    container_name: raflyhelm-mysql
-    restart: unless-stopped
-    ports:
-      - "3307:3306"  # Expose 3307 externally, 3306 internally
-    environment:
-      MYSQL_ROOT_PASSWORD: root_secret_password
-      MYSQL_DATABASE: raflyhelm
-      MYSQL_USER: raflyhelm
-      MYSQL_PASSWORD: raflyhelm_secret
-    volumes:
-      - mysql-data:/var/lib/mysql
-      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-    networks:
-      - raflyhelm-network
-    command: --default-authentication-plugin=mysql_native_password
-
-  # ============================================================================
-  # n8n Automation
+  # n8n Automation (Optional - can be disabled)
   # ============================================================================
   n8n:
     image: n8nio/n8n:latest
@@ -94,36 +90,22 @@ services:
       - N8N_BASIC_AUTH_ACTIVE=true
       - N8N_BASIC_AUTH_USER=admin
       - N8N_BASIC_AUTH_PASSWORD=raflyhelm_n8n
-      - N8N_HOST=localhost:5678
+      - N8N_HOST=localhost
       - N8N_PORT=5678
       - N8N_PROTOCOL=http
       - NODE_ENV=production
-      - WEBHOOK_URL=http://localhost:5678/
       - GENERIC_TIMEZONE=Asia/Jakarta
-      # Database connection to MySQL (optional - n8n can use SQLite default)
-      # Uncomment below to use MySQL for n8n (advanced)
-      # - DB_TYPE=mysqldb
-      # - DB_MYSQLDB_HOST=mysql
-      # - DB_MYSQLDB_PORT=3306
-      # - DB_MYSQLDB_DATABASE=n8n
-      # - DB_MYSQLDB_USER=n8n
-      # - DB_MYSQLDB_PASSWORD=n8n_secret
     volumes:
       - n8n-data:/home/node/.n8n
     networks:
       - raflyhelm-network
-    depends_on:
-      - mysql
+    profiles:
+      - with-n8n
 
 networks:
   raflyhelm-network:
     driver: bridge
-    name: raflyhelm-network
 
 volumes:
   mysql-data:
-    driver: local
-    name: raflyhelm-mysql-data
   n8n-data:
-    driver: local
-    name: raflyhelm-n8n-data

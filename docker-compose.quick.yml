@@ -1,0 +1,73 @@
+# =============================================================================
+# Quick Docker Setup - No Build Required
+# =============================================================================
+# Gunakan ini untuk development cepat tanpa build image
+# =============================================================================
+
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: raflyhelm-mysql
+    restart: unless-stopped
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root_secret_password
+      MYSQL_DATABASE: raflyhelm
+      MYSQL_USER: raflyhelm
+      MYSQL_PASSWORD: raflyhelm_secret
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - raflyhelm-network
+    command: --default-authentication-plugin=mysql_native_password
+
+  app:
+    image: shinsenter/laravel:latest
+    container_name: raflyhelm-app
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./:/var/www/html
+    networks:
+      - raflyhelm-network
+    environment:
+      - APP_ENV=local
+      - APP_DEBUG=true
+      - APP_URL=http://localhost:8080
+      - DB_CONNECTION=mysql
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_DATABASE=raflyhelm
+      - DB_USERNAME=raflyhelm
+      - DB_PASSWORD=raflyhelm_secret
+      - SESSION_DRIVER=file
+      - FORTIFY_HOME=/dashboard
+    depends_on:
+      - mysql
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: raflyhelm-n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_BASIC_AUTH_USER=admin
+      - N8N_BASIC_AUTH_PASSWORD=raflyhelm_n8n
+      - GENERIC_TIMEZONE=Asia/Jakarta
+    volumes:
+      - n8n-data:/home/node/.n8n
+    networks:
+      - raflyhelm-network
+
+networks:
+  raflyhelm-network:
+    driver: bridge
+
+volumes:
+  mysql-data:
+  n8n-data:

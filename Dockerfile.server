@@ -1,0 +1,45 @@
+# =============================================================================
+# Production Dockerfile for Rafly Helm (Server Build)
+# =============================================================================
+
+FROM php:8.3-fpm-alpine
+
+# Install dependencies
+RUN apk add --no-cache \
+    git curl libpng-dev libzip-dev zip unzip \
+    oniguruma-dev icu-dev freetype-dev libjpeg-turbo-dev \
+    linux-headers libxml2-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j$(nproc) pdo_mysql mbstring zip exif pcntl bcmath gd intl opcache xml
+
+# Install Composer
+COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+
+# PHP production config
+RUN echo 'opcache.memory_consumption=256' >> /usr/local/etc/php/conf.d/opcache.ini \
+    && echo 'opcache.max_accelerated_files=10000' >> /usr/local/etc/php/conf.d/opcache.ini \
+    && echo 'opcache.revalidate_freq=2' >> /usr/local/etc/php/conf.d/opcache.ini \
+    && echo 'memory_limit=512M' >> /usr/local/etc/php/conf.d/memory.ini
+
+WORKDIR /var/www/html
+
+# Copy composer files
+COPY composer.json composer.lock ./
+
+# Install PHP dependencies (production)
+RUN composer install --no-dev --no-scripts --no-autoloader --no-interaction --prefer-dist --optimize-autoloader
+
+# Copy application
+COPY . .
+
+# Generate autoloader
+RUN composer dump-autoload --optimize --no-dev
+
+# Set permissions
+RUN chown -R www-data:www-data /var/www/html \
+    && chmod -R 755 /var/www/html \
+    && chmod -R 775 storage bootstrap/cache
+
+EXPOSE 9000
+
+CMD ["php-fpm"]
