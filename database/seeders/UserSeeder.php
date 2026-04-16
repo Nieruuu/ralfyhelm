@@ -11,8 +11,15 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        $store1 = Store::where('name', 'like', '%Cabang Utama%')->first();
-        $store2 = Store::where('name', 'like', '%Cabang 2%')->first();
+        $store1 = Store::where('name', 'like', '%Kios Utama%')->first()
+            ?? Store::orderBy('id')->first();
+        $store2 = Store::where('name', 'like', '%Jembatan%')->first()
+            ?? Store::orderBy('id')->skip(1)->first()
+            ?? $store1;
+
+        if (! $store1) {
+            throw new \RuntimeException('UserSeeder: no Store rows found. Run StoreSeeder first.');
+        }
 
         $admin = User::create([
             'name'     => 'Admin Rafly Helm',
