@@ -23,6 +23,10 @@ WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN npm ci --no-audit --no-fund || npm install --no-audit --no-fund
 
+# Tailwind 4 (@source) and resources/css/app.css import from vendor/livewire/flux,
+# vendor/laravel/framework, etc. — bring vendor/ in from stage 1.
+COPY --from=vendor /app/vendor ./vendor
+
 COPY resources ./resources
 COPY public ./public
 COPY vite.config.js ./
