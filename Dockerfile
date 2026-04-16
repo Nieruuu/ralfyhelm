@@ -1,5 +1,19 @@
 # =========================================================
-# Stage 1 — Build frontend assets with Node
+# Stage 1 — Install PHP dependencies
+# =========================================================
+FROM composer:2 AS vendor
+
+WORKDIR /app
+
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-scripts --no-autoloader --no-interaction --prefer-dist
+
+COPY . .
+RUN composer dump-autoload --optimize --no-dev
+
+
+# =========================================================
+# Stage 2 — Build frontend assets with Node
 # =========================================================
 FROM node:22-alpine AS assets
 
@@ -8,18 +22,18 @@ WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN npm ci || npm install
 
+COPY --from=vendor /app/vendor ./vendor
 COPY resources ./resources
 COPY public ./public
 COPY vite.config.js ./
 COPY tailwind.config.* ./
 COPY postcss.config.* ./
-COPY vendor ./vendor
 
 RUN npm run build
 
 
 # =========================================================
-# Stage 2 — PHP-FPM runtime
+# Stage 3 — PHP-FPM runtime
 # =========================================================
 FROM php:8.3-fpm-alpine AS app
 
@@ -36,18 +50,19 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html
 
-COPY composer.json composer.lock ./
-RUN composer install --no-dev --no-scripts --no-autoloader --no-interaction --prefer-dist
-
+# Copy source code (vendor & node_modules are ignored by .dockerignore)
 COPY . .
 
+# Overwrite vendor with the properly installed one from Stage 1
+COPY --from=vendor /app/vendor ./vendor
+
+# Copy built frontend assets from Stage 2
 COPY --from=assets /app/public/build ./public/build
 
-RUN composer dump-autoload --optimize --no-dev \
-    && mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+RUN mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
     && chown -R www-data:www-data /var/www/html \
     && find storage bootstrap/cache -type d -exec chmod 775 {} \; \
-    && find storage bootstrap/cache -type f -exec chmod 664 {} \;
+    && find storage bootstrap/cache -type f -exec chmod 664 {} \; 2>/dev/null || true
 
 COPY docker/app/php.production.ini /usr/local/etc/php/conf.d/zz-production.ini
 
