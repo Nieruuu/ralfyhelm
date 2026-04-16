@@ -31,18 +31,39 @@ chown -R www-data:www-data storage bootstrap/cache public
 chmod -R ug+rwX storage bootstrap/cache
 
 # ---- 3. Wait for MySQL ----
-echo "[entrypoint] Waiting for MySQL at ${DB_HOST:-mysql}:${DB_PORT:-3306}..."
+# Two phases:
+#   (a) TCP port reachable
+#   (b) PDO can actually authenticate with the configured DB user
+echo "[entrypoint] Waiting for MySQL TCP at ${DB_HOST:-mysql}:${DB_PORT:-3306}..."
 TRIES=0
-until mariadb-admin ping -h"${DB_HOST:-mysql}" -P"${DB_PORT:-3306}" \
-        -u"${DB_USERNAME}" -p"${DB_PASSWORD}" --silent 2>/dev/null; do
+until php -r "exit(@fsockopen('${DB_HOST:-mysql}', ${DB_PORT:-3306}) ? 0 : 1);" 2>/dev/null; do
     TRIES=$((TRIES + 1))
     if [ "$TRIES" -gt 60 ]; then
-        echo "[entrypoint] ERROR: MySQL not reachable after 2 minutes." >&2
+        echo "[entrypoint] ERROR: MySQL TCP not reachable after 2 minutes." >&2
         exit 1
     fi
     sleep 2
 done
-echo "[entrypoint] MySQL is reachable."
+echo "[entrypoint] MySQL TCP is up. Waiting for PDO auth..."
+
+TRIES=0
+until php -r "
+try {
+  new PDO('mysql:host=${DB_HOST:-mysql};port=${DB_PORT:-3306};dbname=${DB_DATABASE}',
+    '${DB_USERNAME}', '${DB_PASSWORD}',
+    [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+  exit(0);
+} catch (Throwable \$e) { fwrite(STDERR, \$e->getMessage().PHP_EOL); exit(1); }
+" 2>/dev/null; do
+    TRIES=$((TRIES + 1))
+    if [ "$TRIES" -gt 60 ]; then
+        echo "[entrypoint] ERROR: PDO connect failed after 2 minutes." >&2
+        echo "[entrypoint] Check DB_DATABASE/DB_USERNAME/DB_PASSWORD in .env match MYSQL_DATABASE/MYSQL_USER/MYSQL_PASSWORD." >&2
+        exit 1
+    fi
+    sleep 2
+done
+echo "[entrypoint] MySQL is reachable and authenticated."
 
 # ---- 4. APP_KEY guard ----
 if [ -z "${APP_KEY}" ]; then
@@ -62,10 +83,14 @@ echo "[entrypoint] Running migrations..."
 php artisan migrate --force --no-interaction
 
 # ---- 7. Caches (only if APP_ENV=production; skip in local) ----
+# NOTE: route:cache is intentionally skipped because routes/web.php uses Closures
+# (Route::get('/', function () {...})). Closures cannot be serialized.
 if [ "${APP_ENV:-production}" = "production" ]; then
     echo "[entrypoint] Building caches..."
+    php artisan config:clear
+    php artisan route:clear
+    php artisan view:clear
     php artisan config:cache
-    php artisan route:cache
     php artisan view:cache
     php artisan event:cache 2>/dev/null || true
 fi
