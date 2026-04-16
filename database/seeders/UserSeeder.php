@@ -33,7 +33,7 @@ class UserSeeder extends Seeder
         $kasir2 = User::create([
             'name'     => 'Kasir Cabang 2',
             'email'    => 'kasir2@raflyhelm.com',
-            'password' => Hash::make('password'),
+            'password' => Hash::make('raflyhelm23!'),
             'store_id' => $store2->id,
         ]);
         $kasir2->assignRole('kasir');
