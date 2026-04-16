@@ -15,7 +15,9 @@ RUN composer install \
         --no-dev --no-scripts --no-autoloader --no-interaction --prefer-dist
 
 COPY . .
-RUN composer dump-autoload --optimize --no-dev
+# Run scripts now that the full app code is present (package:discover etc.)
+RUN composer dump-autoload --optimize --no-dev \
+    && composer run-script post-autoload-dump --no-interaction 2>/dev/null || true
 
 
 # =========================================================
@@ -69,6 +71,12 @@ COPY --from=vendor /app/vendor ./vendor
 
 # Copy built frontend assets from stage 2
 COPY --from=assets /app/public/build ./public/build
+
+# Publish vendor assets that ship with Livewire/Flux/Fortify/etc.
+# These need to be in public/ so the browser can load them.
+RUN php artisan livewire:publish --assets 2>/dev/null || true \
+    && php artisan vendor:publish --tag=flux-assets --force 2>/dev/null || true \
+    && php artisan vendor:publish --tag=livewire:assets --force 2>/dev/null || true
 
 # Keep an immutable snapshot of /public and /storage skeleton so the entrypoint
 # can refresh runtime volumes after image rebuilds without losing user data.
