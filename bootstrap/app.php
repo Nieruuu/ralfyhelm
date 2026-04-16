@@ -13,6 +13,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Tidak pakai middleware alias role/permission karena bermasalah dengan guard
         // Gunakan hasRole/hasAnyRole di controller/view saja
+        $middleware->alias([
+            '2fa.enrolled' => \App\Http\Middleware\EnsureTwoFactorEnrolled::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

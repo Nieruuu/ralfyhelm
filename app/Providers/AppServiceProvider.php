@@ -2,12 +2,17 @@
 
 namespace App\Providers;
 
+use App\Listeners\IssueTrustedDeviceCookie;
+use App\Listeners\PurgeTrustedDevicesOnDisable;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Fortify\Events\TwoFactorAuthenticationDisabled;
 use Spatie\Permission\PermissionRegistrar;
 
 class AppServiceProvider extends ServiceProvider
@@ -34,6 +39,9 @@ class AppServiceProvider extends ServiceProvider
     protected function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);
+
+        Event::listen(Login::class, IssueTrustedDeviceCookie::class);
+        Event::listen(TwoFactorAuthenticationDisabled::class, PurgeTrustedDevicesOnDisable::class);
 
         DB::prohibitDestructiveCommands(
             app()->isProduction(),

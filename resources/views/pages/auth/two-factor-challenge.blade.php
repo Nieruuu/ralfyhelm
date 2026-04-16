@@ -52,6 +52,21 @@
                                 class="mx-auto"
                              />
                         </div>
+
+                        <div class="flex items-start justify-center my-4">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    name="trust_device"
+                                    value="1"
+                                    checked
+                                    class="rounded border-zinc-300 text-indigo-600 shadow-sm focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800"
+                                />
+                                <span class="text-sm text-zinc-600 dark:text-zinc-400">
+                                    Percayai perangkat ini (tidak perlu OTP lagi di device ini)
+                                </span>
+                            </label>
+                        </div>
                     </div>
 
                     <div x-show="showRecoveryInput">

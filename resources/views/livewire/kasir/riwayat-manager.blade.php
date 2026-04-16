@@ -119,7 +119,6 @@ new class extends Component {
     {
         return match ($method) {
             'cash' => 'Tunai',
-            'transfer' => 'Transfer',
             'qris' => 'QRIS',
             default => $method,
         };
@@ -129,7 +128,6 @@ new class extends Component {
     {
         return match ($method) {
             'cash' => 'banknotes',
-            'transfer' => 'building-library',
             'qris' => 'qr-code',
             default => 'credit-card',
         };
@@ -160,7 +158,6 @@ new class extends Component {
                     <flux:select wire:model.live="filterPaymentMethod">
                         <option value="">Semua Metode</option>
                         <option value="cash">Tunai</option>
-                        <option value="transfer">Transfer</option>
                         <option value="qris">QRIS</option>
                     </flux:select>
                 </div>
@@ -198,10 +195,9 @@ new class extends Component {
                     @forelse ($this->transactions as $transaction)
                         @php
                             $methodStyles = match ($transaction->payment_method) {
-                                'cash'     => 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30',
-                                'transfer' => 'bg-brand-50 text-brand-700 ring-brand-200 dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-500/30',
-                                'qris'     => 'bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-500/10 dark:text-violet-300 dark:ring-violet-500/30',
-                                default    => 'bg-zinc-100 text-zinc-700 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700',
+                                'cash'  => 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30',
+                                'qris'  => 'bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-500/10 dark:text-violet-300 dark:ring-violet-500/30',
+                                default => 'bg-zinc-100 text-zinc-700 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700',
                             };
                         @endphp
                         <tr class="group transition-colors hover:bg-brand-50/40 dark:hover:bg-brand-500/5" wire:key="tx-{{ $transaction->id }}">

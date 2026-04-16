@@ -769,11 +769,10 @@ new class extends Component {
                     {{-- Payment Method --}}
                     <div class="mb-4">
                         <label class="mb-2 block text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Metode Pembayaran</label>
-                        <div class="grid grid-cols-3 gap-2">
+                        <div class="grid grid-cols-2 gap-2">
                             @foreach ([
-                                ['key' => 'cash',     'label' => 'Tunai',    'icon' => 'banknotes'],
-                                ['key' => 'transfer', 'label' => 'Transfer', 'icon' => 'building-library'],
-                                ['key' => 'qris',     'label' => 'QRIS',     'icon' => 'qr-code'],
+                                ['key' => 'cash', 'label' => 'Tunai', 'icon' => 'banknotes'],
+                                ['key' => 'qris', 'label' => 'QRIS',  'icon' => 'qr-code'],
                             ] as $method)
                                 @php $active = $paymentMethod === $method['key']; @endphp
                                 <button

@@ -13,11 +13,8 @@ bootstrap/cache/*
 *.md
 !README.md
 DEPLOY.md
-docker-compose*.yml
-Dockerfile*
+docker-compose.override.yml
 .dockerignore
-docker
-deply
 .github
 .gitlab-ci.yml
 .travis.yml

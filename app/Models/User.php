@@ -49,6 +49,11 @@ class User extends Authenticatable
         return $this->hasMany(StockMovement::class);
     }
 
+    public function trustedDevices(): HasMany
+    {
+        return $this->hasMany(TrustedDevice::class);
+    }
+
     public function isAdmin(): bool
     {
         return $this->hasRole('admin');

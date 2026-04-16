@@ -24,8 +24,14 @@ Route::get('/', function () {
     return redirect()->route('login');
 })->name('home');
 
-// Authenticated routes
+// Forced 2FA enrollment page (auth required, but NOT 2fa.enrolled — would loop)
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::livewire('/two-factor-required', 'pages::auth.two-factor-required')
+        ->name('two-factor.required');
+});
+
+// Authenticated routes (semua wajib 2FA terpasang)
+Route::middleware(['auth', 'verified', '2fa.enrolled'])->group(function () {
 
     // Dashboard redirect based on role
     Route::get('/dashboard', function () {
