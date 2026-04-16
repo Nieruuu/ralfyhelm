@@ -34,14 +34,26 @@ services:
       DB_HOST: mysql
       DB_PORT: 3306
     volumes:
+      # Bind mount allows code updates via git pull without rebuilding image
       - ./:/var/www/html
+      # Named volumes preserve container-built dependencies/assets
+      # (they overlay the bind mount for these paths)
       - vendor-data:/var/www/html/vendor
       - build-data:/var/www/html/public/build
+      # Named volumes for persistent application storage and cache
+      - storage-data:/var/www/html/storage
+      - cache-data:/var/www/html/bootstrap/cache
     networks:
       - raflyhelm-network
     depends_on:
       mysql:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 9000 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
 
   nginx:
     image: nginx:alpine
@@ -56,7 +68,8 @@ services:
     networks:
       - raflyhelm-network
     depends_on:
-      - app
+      app:
+        condition: service_healthy
 
   n8n:
     image: n8nio/n8n:latest
@@ -65,14 +78,14 @@ services:
     ports:
       - "5678:5678"
     environment:
-      - N8N_BASIC_AUTH_ACTIVE=true
-      - N8N_BASIC_AUTH_USER=${N8N_USER:-admin}
-      - N8N_BASIC_AUTH_PASSWORD=${N8N_PASSWORD:-n8n_password}
-      - N8N_HOST=${N8N_HOST:-localhost}
-      - N8N_PORT=5678
-      - N8N_PROTOCOL=http
-      - WEBHOOK_URL=http://${N8N_HOST:-localhost}:5678/
-      - GENERIC_TIMEZONE=Asia/Jakarta
+      N8N_BASIC_AUTH_ACTIVE: "true"
+      N8N_BASIC_AUTH_USER: ${N8N_USER:-admin}
+      N8N_BASIC_AUTH_PASSWORD: ${N8N_PASSWORD:-n8n_password}
+      N8N_HOST: ${N8N_HOST:-100.119.209.46}
+      N8N_PORT: 5678
+      N8N_PROTOCOL: http
+      WEBHOOK_URL: http://${N8N_HOST:-100.119.209.46}:5678/
+      GENERIC_TIMEZONE: Asia/Jakarta
     volumes:
       - n8n-data:/home/node/.n8n
     networks:
@@ -86,4 +99,6 @@ volumes:
   mysql-data:
   vendor-data:
   build-data:
+  storage-data:
+  cache-data:
   n8n-data:

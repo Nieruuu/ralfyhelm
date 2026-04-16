@@ -26,7 +26,7 @@ RUN apk add --no-cache \
         git curl bash \
         libpng-dev libzip-dev zip unzip \
         oniguruma-dev icu-dev freetype-dev libjpeg-turbo-dev \
-        mysql-client linux-headers \
+        mariadb-client linux-headers \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install \
         pdo_mysql mbstring zip exif pcntl bcmath gd intl opcache
