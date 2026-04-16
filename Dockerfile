@@ -72,9 +72,12 @@ COPY --from=vendor /app/vendor ./vendor
 # Copy built frontend assets from stage 2
 COPY --from=assets /app/public/build ./public/build
 
-# Publish vendor assets that ship with Livewire/Flux/Fortify/etc.
-# These need to be in public/ so the browser can load them.
-RUN php artisan livewire:publish --assets 2>/dev/null || true \
+# Discover packages (registers Livewire/Flux/Fortify/Spatie service providers).
+# Required because Stage 1 used `composer install --no-scripts`, which skips
+# package:discover. Without this, Livewire routes (/livewire/livewire.js,
+# /livewire/update) are not registered and return 404.
+RUN php artisan package:discover --ansi 2>/dev/null || true \
+    && php artisan livewire:publish --assets 2>/dev/null || true \
     && php artisan vendor:publish --tag=flux-assets --force 2>/dev/null || true \
     && php artisan vendor:publish --tag=livewire:assets --force 2>/dev/null || true
 

@@ -88,9 +88,11 @@ if [ ! -L public/storage ]; then
     php artisan storage:link --force || true
 fi
 
-# ---- 5b. Publish Livewire / Flux assets to public/vendor ----
-# Re-runs on every boot (cheap, idempotent) so refreshing the app-public volume
-# always gets a fresh copy of livewire.js and friends.
+# ---- 5b. Discover packages and publish Livewire / Flux assets ----
+# Re-runs on every boot (cheap, idempotent). package:discover regenerates
+# bootstrap/cache/packages.php, which is essential for Livewire/Flux routes
+# to register correctly.
+php artisan package:discover --ansi 2>/dev/null || true
 php artisan livewire:publish --assets 2>/dev/null || true
 php artisan vendor:publish --tag=flux-assets --force 2>/dev/null || true
 php artisan vendor:publish --tag=livewire:assets --force 2>/dev/null || true
