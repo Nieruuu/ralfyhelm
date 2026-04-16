@@ -1,31 +1,52 @@
 # Deployment Guide — Rafly Helm POS
 
-> Deploy the Laravel POS & Inventory app to your Tailscale-accessible server using Docker Compose.
+Deploy the Laravel POS to your Tailscale-only server. Everything runs in 4 Docker containers: **mysql**, **app** (Laravel + PHP-FPM), **nginx**, **n8n**.
 
 ---
 
-## 1. Server Prerequisites
+## Architecture
 
-SSH into the server via Tailscale, then install Docker & Docker Compose:
+```
+                Tailscale  100.119.209.46
+                       │
+       ┌───────────────┼──────────────┐
+       │               │              │
+    :80               :80           :5678
+       │               │              │
+   ┌───▼───┐      ┌────▼────┐    ┌────▼────┐
+   │ nginx │ ───▶ │   app   │    │   n8n   │
+   │       │ 9000 │ php-fpm │    │         │
+   └───┬───┘      └────┬────┘    └─────────┘
+       │               │
+       │          ┌────▼────┐
+       └────────▶ │  mysql  │
+       (storage)  │         │
+                  └─────────┘
 
-```bash
-# Update packages
-sudo apt update && sudo apt upgrade -y
-
-# Install Docker (example for Debian/Ubuntu)
-curl -fsSL https://get.docker.com -o get-docker.sh
-sudo sh get-docker.sh
-sudo usermod -aG docker $USER
-newgrp docker
-
-# Verify
-docker --version
-docker compose version
+Volumes:
+  mysql-data    → MySQL database
+  storage-data  → Laravel storage/ (uploads, sessions, logs)
+  app-public    → public/ (built assets, shared with nginx)
+  n8n-data      → n8n workflows
 ```
 
+**Code lives inside the image** (no bind mount). To update, you `git pull` then `docker compose build app && docker compose up -d`. This is slower than bind-mounting but eliminates a whole class of permission/sync bugs and makes deploys reproducible.
+
 ---
 
-## 2. Clone the Project
+## 1. First-time server setup
+
+SSH into the server via Tailscale, then install Docker:
+
+```bash
+sudo apt update && sudo apt upgrade -y
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker $USER
+newgrp docker
+docker --version && docker compose version
+```
+
+Clone the repo:
 
 ```bash
 cd ~
@@ -35,212 +56,221 @@ cd raflyhelm
 
 ---
 
-## 3. Prepare Environment File
+## 2. Configure `.env`
 
 ```bash
 cp .env.example .env
+nano .env
 ```
 
-Edit `.env` and **make sure** these values are set correctly:
+Required values:
 
 ```dotenv
 APP_NAME="Rafly Helm POS"
 APP_ENV=production
-APP_KEY=                          <-- generate this in step 4
+APP_KEY=                          # leave empty — generated in step 3
 APP_DEBUG=false
 APP_URL=http://100.119.209.46
 
 DB_CONNECTION=mysql
-DB_HOST=mysql
+DB_HOST=mysql                     # service name, NOT 127.0.0.1
 DB_PORT=3306
 DB_DATABASE=raflyhelm
 DB_USERNAME=raflyhelm
-DB_PASSWORD=raflyhelm_password    <-- change this!
+DB_PASSWORD=<strong-pass>
 
-MYSQL_ROOT_PASSWORD=root_password <-- change this!
+MYSQL_ROOT_PASSWORD=<another-strong-pass>
+
+SESSION_DRIVER=file
+CACHE_STORE=file
+QUEUE_CONNECTION=sync
 
 N8N_USER=admin
-N8N_PASSWORD=n8n_password         <-- change this!
+N8N_PASSWORD=<strong-n8n-pass>
 N8N_HOST=100.119.209.46
 ```
 
-**Important:** Because the app runs inside Docker, `DB_HOST` must be `mysql` (the service name), **not** `127.0.0.1`.
-
 ---
 
-## 4. Generate APP_KEY
+## 3. Build the image and generate APP_KEY
 
 ```bash
+docker compose build app                 # ~3–5 min first time
 docker compose run --rm app php artisan key:generate --force
 ```
 
-This writes the generated key into your `.env` file.
-
----
-
-## 5. Build & Start All Containers
+The `key:generate` command writes the key into `.env`. Verify:
 
 ```bash
-docker compose up --build -d
+grep APP_KEY .env
 ```
-
-This will build 4 containers in the background:
-1. `raflyhelm-mysql` — Database (MySQL 8)
-2. `raflyhelm-app` — Laravel PHP-FPM app
-3. `raflyhelm-nginx` — Web server (port 80)
-4. `raflyhelm-n8n` — n8n automation (port 5678)
 
 ---
 
-## 6. Verify Containers Are Running
+## 4. Start everything
+
+```bash
+docker compose up -d
+docker compose logs -f app               # watch entrypoint complete
+# Ctrl-C once you see "[entrypoint] Ready. Starting: php-fpm -F"
+```
+
+Check status:
 
 ```bash
 docker compose ps
 ```
 
-All services should show `healthy` or `Up`.
-
-If any container is restarting, check logs:
-
-```bash
-docker compose logs -f <service-name>
-# e.g.
-docker compose logs -f app
-```
+All four services should be `Up` and the app/mysql `(healthy)`.
 
 ---
 
-## 7. Seed the Database (First Time Only)
+## 5. Seed roles and create the first owner
 
 ```bash
 docker compose exec app php artisan db:seed --force
+
+docker compose exec app php artisan tinker
+>>> $u = \App\Models\User::create(['name'=>'Owner','email'=>'owner@raflyhelm.com','password'=>bcrypt('change-me')]);
+>>> $u->assignRole('owner');
+>>> $u->markEmailAsVerified();
+>>> exit
 ```
 
-This creates the admin user, roles, permissions, stores, and sample categories.
+---
+
+## 6. Access
+
+From your laptop (Tailscale connected):
+
+- Laravel: `http://100.119.209.46/login` → owner lands on `/admin`, kasir lands on `/pos`.
+- n8n: `http://100.119.209.46:5678`
 
 ---
 
-## 8. Access the Application
-
-From any device connected to the same Tailscale network, open:
-
-- **App:** `http://100.119.209.46/login`
-- **n8n:** `http://100.119.209.46:5678`
-
-> The server does not have a public IP yet, so access is limited to the Tailscale network. That is expected.
-
-### Default Admin Login
-Check your seeder file (`database/seeders/AdminUserSeeder.php`) for the exact credentials. Typically:
-- Email: `admin@raflyhelm.com`
-- Password: `password` (change immediately after first login)
-
----
-
-## 9. Post-Deploy: Update Code Later
-
-When you push new code and want to update the server:
+## 7. Updating after a code change
 
 ```bash
 cd ~/raflyhelm
-git pull origin main
-
-# Rebuild assets & dependencies inside Docker
-docker compose up --build -d
-
-# Clear Laravel caches
-docker compose exec app php artisan optimize
+git pull
+docker compose build app
+docker compose up -d
+docker compose logs -f app                # wait for "Ready"
 ```
 
-Because `vendor` and `public/build` are stored in Docker named volumes, rebuilding ensures they are refreshed from the image.
+The entrypoint re-runs migrations and rebuilds caches automatically. The `app-public` volume is refreshed from the new image snapshot on every container start, so updated CSS/JS reaches nginx without manual steps.
 
 ---
 
-## 10. Switching to Domain (Cloudflare Tunnel)
+## 8. If you're stuck like before (unhealthy app, nginx never starts)
 
-When you and your friend set up Cloudflare Tunnel tomorrow, you only need to:
+This means the previous deployment had stale volumes from the old broken image. Reset cleanly:
+
+```bash
+cd ~/raflyhelm
+git pull                                  # get the fixed Dockerfile/compose
+docker compose down                       # stop everything (keeps named volumes)
+
+# OPTIONAL — only if you want to wipe the database too:
+# docker compose down -v                  # removes ALL named volumes including mysql-data!
+
+# Wipe just the public + (empty) storage volumes that may be stale.
+# Safe if you have no real product images yet:
+docker volume rm raflyhelm_app-public raflyhelm_storage-data 2>/dev/null || true
+
+docker compose build app --no-cache       # rebuild with new Dockerfile
+docker compose run --rm app php artisan key:generate --force
+docker compose up -d
+docker compose logs -f app
+```
+
+If `docker volume rm` complains the volume is in use, stop containers first with `docker compose down`.
+
+---
+
+## 9. Troubleshooting
+
+### App container marked `(unhealthy)`
+The healthcheck in this version uses `php -r "fsockopen(...)"` to probe PHP-FPM on port 9000. If it stays unhealthy:
+
+```bash
+docker compose logs app | tail -50
+docker compose exec app php -r "echo @fsockopen('127.0.0.1', 9000) ? 'ok' : 'fail';"
+```
+
+### Nginx stuck in `Created` state
+Old compose version had `nginx → depends_on app: condition: service_healthy`. The fixed compose only requires `app` to be started, not healthy, so nginx always boots. If you still see this, you're on the old compose file — `git pull` again.
+
+### `502 Bad Gateway`
+App is still booting. Wait for `[entrypoint] Ready` in `docker compose logs -f app`. Migrations on a fresh DB take ~10s; cache builds another ~5s.
+
+### CSS/JS 404 after update
+The `app-public` volume keeps a snapshot from the running image. The entrypoint refreshes it on container start, but only if you actually restarted the app container:
+
+```bash
+docker compose restart app
+```
+
+If still broken:
+
+```bash
+docker compose down
+docker volume rm raflyhelm_app-public
+docker compose up -d
+```
+
+### Database connection refused
+- `DB_HOST=mysql` (not an IP) in `.env`.
+- `docker compose ps` should show mysql as `(healthy)`.
+
+### Permission denied writing to storage
+The entrypoint chowns storage/ to www-data on every start. If still failing:
+
+```bash
+docker compose exec app chown -R www-data:www-data storage bootstrap/cache
+docker compose restart app
+```
+
+---
+
+## 10. Switching to the Cloudflare Tunnel domain
+
+When `raflyhelm.rafuri.com` is wired up:
 
 1. Update `.env`:
    ```dotenv
    APP_URL=https://raflyhelm.rafuri.com
-   N8N_HOST=raflyhelm.rafuri.com
+   SESSION_SECURE_COOKIE=true
+   CORS_ALLOWED_ORIGINS=https://raflyhelm.rafuri.com
    ```
-2. Re-cache config:
+2. Restart so the new env is picked up and config cache is rebuilt:
    ```bash
-   docker compose exec app php artisan config:cache
+   docker compose restart app
    ```
-3. Point the Cloudflare Tunnel to `http://localhost:80` on the server.
-4. (Optional) If you want n8n behind the domain too, proxy `n8n.raflyhelm.rafuri.com` to `http://localhost:5678` in the tunnel config.
+3. Point Cloudflared on the server: `raflyhelm.rafuri.com → http://localhost:80`.
+4. (Optional) Second hostname for n8n: `n8n.rafuri.com → http://localhost:5678`.
 
-No need to change Nginx or Docker ports — everything stays on `80` inside the server.
+No changes to nginx config or container ports needed.
 
 ---
 
-## 11. Useful Commands
+## 11. Useful commands
 
 ```bash
-# View all running containers
-docker compose ps
+docker compose ps                            # status
+docker compose logs -f app                   # follow app logs
+docker compose logs -f nginx                 # follow nginx logs
+docker compose exec app php artisan <cmd>    # run any artisan command
+docker compose exec app sh                   # shell into the app container
+docker compose exec mysql mysql -uroot -p$MYSQL_ROOT_PASSWORD raflyhelm
 
-# View logs
-docker compose logs -f app
+# Backup the database
+docker compose exec mysql mysqldump -uroot -p$MYSQL_ROOT_PASSWORD raflyhelm \
+    > backup-$(date +%F).sql
 
-# Run artisan commands
-docker compose exec app php artisan <command>
-
-# Open a shell inside the app container
-docker compose exec app sh
-
-# Stop all containers
+# Stop everything (data preserved)
 docker compose down
 
-# Stop all containers AND delete all data (volumes)
+# DESTROY everything including database & uploads
 docker compose down -v
-```
-
----
-
-## 12. Troubleshooting
-
-### 502 Bad Gateway
-- The `app` container is probably still starting or unhealthy.
-- Run `docker compose logs -f app` and wait for `[entrypoint] Starting: php-fpm`.
-
-### Permission Denied on Storage
-- The entrypoint script already fixes permissions on startup.
-- If you manually edit files on the host and break permissions, restart the app container:
-  ```bash
-  docker compose restart app
-  ```
-
-### CSS/JS Not Loading (404)
-- The `public/build` folder is built inside the Docker image.
-- Make sure you ran `docker compose up --build -d` after any `git pull` that changed frontend code.
-
-### Database Connection Refused
-- Ensure `DB_HOST=mysql` in `.env` (not an IP address).
-- Ensure the `mysql` container is healthy: `docker compose ps`.
-
----
-
-## Architecture Summary
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                      Tailscale Network                      │
-│                    (100.119.209.46)                        │
-└─────────────────────────────────────────────────────────────┘
-                              │
-        ┌─────────────────────┼─────────────────────┐
-        │                     │                     │
-      Port 80               Port 80             Port 5678
-        │                     │                     │
-   ┌────▼────┐           ┌────▼────┐           ┌────▼────┐
-   │  Nginx  │──────────▶│   App   │           │   n8n   │
-   │ (web)   │  :9000    │ (PHP)   │           │         │
-   └─────────┘           └────┬────┘           └─────────┘
-                              │
-                         ┌────▼────┐
-                         │  MySQL  │
-                         │ (data)  │
-                         └─────────┘
 ```

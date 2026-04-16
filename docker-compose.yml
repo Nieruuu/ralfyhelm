@@ -8,12 +8,16 @@ services:
       MYSQL_DATABASE: ${DB_DATABASE:-raflyhelm}
       MYSQL_USER: ${DB_USERNAME:-raflyhelm}
       MYSQL_PASSWORD: ${DB_PASSWORD:-raflyhelm_password}
+    command:
+      - --default-authentication-plugin=caching_sha2_password
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
     volumes:
       - mysql-data:/var/lib/mysql
     networks:
       - raflyhelm-network
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-root_password}"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p${MYSQL_ROOT_PASSWORD:-root_password} --silent"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -34,26 +38,17 @@ services:
       DB_HOST: mysql
       DB_PORT: 3306
     volumes:
-      # Bind mount allows code updates via git pull without rebuilding image
-      - ./:/var/www/html
-      # Named volumes preserve container-built dependencies/assets
-      # (they overlay the bind mount for these paths)
-      - vendor-data:/var/www/html/vendor
-      - build-data:/var/www/html/public/build
-      # Named volumes for persistent application storage and cache
+      # Persist user uploads (product images) across rebuilds.
+      # The image seeds storage/ on first run; subsequent restarts keep user data.
       - storage-data:/var/www/html/storage
-      - cache-data:/var/www/html/bootstrap/cache
+      # Share public/ with nginx so it can serve static files (built assets, uploads via symlink).
+      # Image populates this volume on first run.
+      - app-public:/var/www/html/public
     networks:
       - raflyhelm-network
     depends_on:
       mysql:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "nc -z 127.0.0.1 9000 || exit 1"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
 
   nginx:
     image: nginx:alpine
@@ -62,14 +57,13 @@ services:
     ports:
       - "80:80"
     volumes:
-      - ./:/var/www/html
-      - build-data:/var/www/html/public/build
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - app-public:/var/www/html/public:ro
+      - storage-data:/var/www/html/storage:ro
     networks:
       - raflyhelm-network
     depends_on:
-      app:
-        condition: service_healthy
+      - app
 
   n8n:
     image: n8nio/n8n:latest
@@ -97,8 +91,6 @@ networks:
 
 volumes:
   mysql-data:
-  vendor-data:
-  build-data:
   storage-data:
-  cache-data:
+  app-public:
   n8n-data:
