@@ -1,7 +1,12 @@
 # =========================================================
-# Stage 1 — Install PHP dependencies
+# Stage 1 — Install PHP dependencies on PHP 8.4
+# (use the same PHP version as the runtime so platform_check passes)
 # =========================================================
-FROM composer:2 AS vendor
+FROM php:8.4-cli-alpine AS vendor
+
+RUN apk add --no-cache git unzip libzip-dev oniguruma-dev icu-dev linux-headers $PHPIZE_DEPS \
+    && docker-php-ext-install -j$(nproc) zip mbstring intl bcmath \
+    && curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
 
 WORKDIR /app
 
@@ -37,7 +42,7 @@ RUN npm run build
 # =========================================================
 # Stage 3 — PHP-FPM runtime
 # =========================================================
-FROM php:8.3-fpm-alpine AS app
+FROM php:8.4-fpm-alpine AS app
 
 # Install runtime deps + PHP extensions
 RUN apk add --no-cache \

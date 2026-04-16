@@ -3,6 +3,16 @@ set -e
 
 cd /var/www/html
 
+# Skip the boot sequence for one-shot artisan/composer commands so things like
+# `php artisan key:generate --show` work without APP_KEY being set yet.
+case "$1" in
+    php-fpm|php-fpm*) ;;  # fall through to full boot
+    *)
+        echo "[entrypoint] Bypassing boot for command: $*"
+        exec "$@"
+        ;;
+esac
+
 # ---- 1. Refresh `public/` from the image's baked snapshot ----
 # Named volume may have stale files from a previous image. Sync built assets
 # (and index.php, favicon, etc.) on every start. User uploads live in /storage,
