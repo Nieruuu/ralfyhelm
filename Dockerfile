@@ -13,6 +13,7 @@ COPY public ./public
 COPY vite.config.js ./
 COPY tailwind.config.* ./
 COPY postcss.config.* ./
+COPY vendor ./vendor
 
 RUN npm run build
 
