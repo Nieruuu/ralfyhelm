@@ -12,7 +12,7 @@ class StoreSeeder extends Seeder
         Store::firstOrCreate(
             ['name' => 'Rafly Helm - Cabang Kios Utama'],
             [
-                'address' => 'Jl. Cassa Rt. 007/06. No.40 Kebon Kosong Kecamatan Kemayoran Kota Jakarta Pusat Daerah Khusus Ibukota Jakarta 10630 Indonesia',
+                'address' => 'Jl. Cassa Rt. 007/06. No.40 Kebon Kosong Kecamatan Kemayoran Kota Jakarta Pusat Daerah Khusus Ibukota Jakarta 10630',
                 'phone'   => '085218266746',
             ],
         );
@@ -21,7 +21,7 @@ class StoreSeeder extends Seeder
             ['name' => 'Rafly Helm - Cabang Jembatan'],
             [
                 'address' => 'Jl. HJ. Ung',
-                'phone'   => '021-7654321',
+                'phone'   => '0852-1826-6746',
             ],
         );
     }
