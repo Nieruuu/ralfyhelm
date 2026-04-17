@@ -13,12 +13,11 @@ case "$1" in
         ;;
 esac
 
-# ---- 1. Refresh `public/` from the image's baked snapshot ----
-# Named volume may have stale files from a previous image. Sync built assets
-# (and index.php, favicon, etc.) on every start. User uploads live in /storage,
-# accessed via the public/storage symlink, so they aren't touched.
-if [ -d /opt/app-public.skeleton ]; then
-    echo "[entrypoint] Syncing public/ from image snapshot..."
+# ---- 1. Seed `public/` from the image's baked snapshot (only on first run) ----
+# When public/ is a named volume it may be empty on first boot. When it is a
+# bind mount (host-synced) we must NOT overwrite the host files on every start.
+if [ -d /opt/app-public.skeleton ] && [ ! -f /var/www/html/public/index.php ]; then
+    echo "[entrypoint] Seeding empty public/ from image snapshot..."
     cp -a /opt/app-public.skeleton/. /var/www/html/public/
 fi
 
