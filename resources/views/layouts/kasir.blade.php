@@ -7,6 +7,28 @@
         <flux:header container class="sticky top-0 z-30 border-b border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
             <flux:sidebar.toggle class="lg:hidden mr-2" icon="bars-2" inset="left" />
 
+            {{-- Quick nav mobile: toggle cepat Transaksi / Riwayat (hanya tampil di < lg) --}}
+            <div class="lg:hidden mr-2 flex items-center gap-0.5 rounded-lg bg-zinc-100 p-0.5 dark:bg-zinc-800">
+                <a href="{{ route('kasir.pos') }}" wire:navigate
+                   aria-label="Transaksi"
+                   @class([
+                       'flex size-8 items-center justify-center rounded-md transition-colors',
+                       'bg-white text-blue-600 shadow-sm dark:bg-zinc-900 dark:text-blue-400' => request()->routeIs('kasir.pos'),
+                       'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100' => ! request()->routeIs('kasir.pos'),
+                   ])>
+                    <flux:icon.shopping-cart class="size-4" />
+                </a>
+                <a href="{{ route('kasir.riwayat') }}" wire:navigate
+                   aria-label="Riwayat"
+                   @class([
+                       'flex size-8 items-center justify-center rounded-md transition-colors',
+                       'bg-white text-blue-600 shadow-sm dark:bg-zinc-900 dark:text-blue-400' => request()->routeIs('kasir.riwayat'),
+                       'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100' => ! request()->routeIs('kasir.riwayat'),
+                   ])>
+                    <flux:icon.clock class="size-4" />
+                </a>
+            </div>
+
             <flux:brand name="Rafly Helm — Kasir" href="{{ route('kasir.pos') }}" wire:navigate>
                 <x-slot name="logo" class="flex aspect-square size-8 items-center justify-center rounded-md bg-accent-content text-accent-foreground">
                     <x-app-logo-icon class="size-5 fill-current text-white dark:text-black" />
@@ -46,28 +68,6 @@
                     {{ auth()->user()->store?->name ?? '-' }}
                 </span>
             </flux:navbar>
-
-            {{-- Quick nav mobile: toggle cepat Transaksi / Riwayat (hanya tampil di < lg) --}}
-            <div class="lg:hidden mr-1 flex items-center gap-0.5 rounded-lg bg-zinc-100 p-0.5 dark:bg-zinc-800">
-                <a href="{{ route('kasir.pos') }}" wire:navigate
-                   aria-label="Transaksi"
-                   @class([
-                       'flex size-8 items-center justify-center rounded-md transition-colors',
-                       'bg-white text-blue-600 shadow-sm dark:bg-zinc-900 dark:text-blue-400' => request()->routeIs('kasir.pos'),
-                       'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100' => ! request()->routeIs('kasir.pos'),
-                   ])>
-                    <flux:icon.shopping-cart class="size-4" />
-                </a>
-                <a href="{{ route('kasir.riwayat') }}" wire:navigate
-                   aria-label="Riwayat"
-                   @class([
-                       'flex size-8 items-center justify-center rounded-md transition-colors',
-                       'bg-white text-blue-600 shadow-sm dark:bg-zinc-900 dark:text-blue-400' => request()->routeIs('kasir.riwayat'),
-                       'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100' => ! request()->routeIs('kasir.riwayat'),
-                   ])>
-                    <flux:icon.clock class="size-4" />
-                </a>
-            </div>
 
             {{-- Theme toggle --}}
             <button
