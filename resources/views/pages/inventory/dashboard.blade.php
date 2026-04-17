@@ -17,7 +17,7 @@
         {{-- Menu Cepat --}}
         <div class="rh-animate-in mb-8" style="animation-delay:40ms">
             <h2 class="mb-3 text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Menu Cepat</h2>
-            <div class="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-6">
+            <div class="grid grid-cols-3 gap-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-9">
                 <a href="{{ route('kasir.pos') }}" wire:navigate
                    class="group flex flex-col items-center gap-2 rounded-xl border border-zinc-200 bg-white p-3 text-center transition-all hover:border-blue-300 hover:shadow-md dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-blue-500/40">
                     <div class="flex size-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-blue-100 transition-transform group-hover:scale-110 dark:bg-blue-500/10 dark:text-blue-400 dark:ring-blue-500/20">
@@ -50,6 +50,14 @@
                     <span class="text-xs font-medium text-zinc-700 dark:text-zinc-300">Stok Masuk</span>
                 </a>
 
+                <a href="{{ route('inventory.stok-keluar') }}" wire:navigate
+                   class="group flex flex-col items-center gap-2 rounded-xl border border-zinc-200 bg-white p-3 text-center transition-all hover:border-orange-300 hover:shadow-md dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-orange-500/40">
+                    <div class="flex size-10 items-center justify-center rounded-xl bg-orange-50 text-orange-600 ring-1 ring-orange-100 transition-transform group-hover:scale-110 dark:bg-orange-500/10 dark:text-orange-400 dark:ring-orange-500/20">
+                        <flux:icon.archive-box-x-mark class="size-5" />
+                    </div>
+                    <span class="text-xs font-medium text-zinc-700 dark:text-zinc-300">Stok Keluar</span>
+                </a>
+
                 <a href="{{ route('inventory.pergerakan-stok') }}" wire:navigate
                    class="group flex flex-col items-center gap-2 rounded-xl border border-zinc-200 bg-white p-3 text-center transition-all hover:border-rose-300 hover:shadow-md dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-rose-500/40">
                     <div class="flex size-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600 ring-1 ring-rose-100 transition-transform group-hover:scale-110 dark:bg-rose-500/10 dark:text-rose-400 dark:ring-rose-500/20">
@@ -64,6 +72,22 @@
                         <flux:icon.clock class="size-5" />
                     </div>
                     <span class="text-xs font-medium text-zinc-700 dark:text-zinc-300">Riwayat</span>
+                </a>
+
+                <a href="{{ route('inventory.pengguna') }}" wire:navigate
+                   class="group flex flex-col items-center gap-2 rounded-xl border border-zinc-200 bg-white p-3 text-center transition-all hover:border-indigo-300 hover:shadow-md dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-indigo-500/40">
+                    <div class="flex size-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100 transition-transform group-hover:scale-110 dark:bg-indigo-500/10 dark:text-indigo-400 dark:ring-indigo-500/20">
+                        <flux:icon.users class="size-5" />
+                    </div>
+                    <span class="text-xs font-medium text-zinc-700 dark:text-zinc-300">Pengguna</span>
+                </a>
+
+                <a href="{{ route('inventory.pengaturan') }}" wire:navigate
+                   class="group flex flex-col items-center gap-2 rounded-xl border border-zinc-200 bg-white p-3 text-center transition-all hover:border-slate-300 hover:shadow-md dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-slate-500/40">
+                    <div class="flex size-10 items-center justify-center rounded-xl bg-slate-50 text-slate-600 ring-1 ring-slate-100 transition-transform group-hover:scale-110 dark:bg-slate-500/10 dark:text-slate-400 dark:ring-slate-500/20">
+                        <flux:icon.cog-6-tooth class="size-5" />
+                    </div>
+                    <span class="text-xs font-medium text-zinc-700 dark:text-zinc-300">Pengaturan</span>
                 </a>
             </div>
         </div>
