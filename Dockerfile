@@ -46,9 +46,9 @@ RUN npm run build
 # =========================================================
 FROM php:8.4-fpm-alpine AS app
 
-# Install runtime deps + PHP extensions
+# Install runtime deps + PHP extensions + Node.js
 RUN apk add --no-cache \
-        bash curl git \
+        bash curl git nodejs npm \
         libpng libzip oniguruma icu-libs freetype libjpeg-turbo \
         mariadb-client \
     && apk add --no-cache --virtual .build-deps \

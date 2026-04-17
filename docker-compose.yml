@@ -47,6 +47,12 @@ services:
       - ./resources:/var/www/html/resources
       - ./routes:/var/www/html/routes
       - ./public:/var/www/html/public
+      # ── NODE BUILD FILES ─────────────────────────────────────────
+      # Supaya npm install & npm run build bisa dijalankan di dalam container.
+      - ./node_modules:/var/www/html/node_modules
+      - ./package.json:/var/www/html/package.json
+      - ./package-lock.json:/var/www/html/package-lock.json
+      - ./vite.config.js:/var/www/html/vite.config.js
       # ── PERSISTENT DATA ──────────────────────────────────────────
       # storage/framework/views is inside storage/; if you want view cache to
       # refresh instantly after git pull, keep it bind-mounted or clear it
