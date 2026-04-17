@@ -4,6 +4,7 @@ namespace App\Listeners;
 
 use App\Services\TrustedDeviceService;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Support\Facades\Cookie;
 
 class IssueTrustedDeviceCookie
 {
@@ -33,6 +34,14 @@ class IssueTrustedDeviceCookie
 
         // Avoid duplicates if a valid cookie already exists
         if ($service->validateCookie($event->user, $request)) {
+            return;
+        }
+
+        // Laravel 11+ auto-discovers listeners in app/Listeners/, and this
+        // listener is also manually registered in AppServiceProvider —
+        // so the Login event can trigger it twice per request. Skip the
+        // second run to prevent duplicate rows in trusted_devices.
+        if (Cookie::hasQueued(TrustedDeviceService::COOKIE_NAME)) {
             return;
         }
 
