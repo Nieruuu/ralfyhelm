@@ -21,28 +21,26 @@ class UserSeeder extends Seeder
             throw new \RuntimeException('UserSeeder: no Store rows found. Run StoreSeeder first.');
         }
 
-        $admin = User::create([
-            'name'     => 'Admin Rafly Helm',
-            'email'    => 'admin@raflyhelm.com',
-            'password' => Hash::make('raflyhelm23!'),
-            'store_id' => $store1->id,
-        ]);
-        $admin->assignRole('admin');
+        $users = [
+            ['admin@raflyhelm.com',  'Admin Rafly Helm',    $store1->id, 'admin'],
+            ['kasir1@raflyhelm.com', 'Kasir Cabang Utama',  $store1->id, 'kasir'],
+            ['kasir2@raflyhelm.com', 'Kasir Cabang 2',      $store2->id, 'kasir'],
+        ];
 
-        $kasir1 = User::create([
-            'name'     => 'Kasir Cabang Utama',
-            'email'    => 'kasir1@raflyhelm.com',
-            'password' => Hash::make('raflyhelm23!'),
-            'store_id' => $store1->id,
-        ]);
-        $kasir1->assignRole('kasir');
+        foreach ($users as [$email, $name, $storeId, $role]) {
+            $user = User::firstOrCreate(
+                ['email' => $email],
+                [
+                    'name'              => $name,
+                    'password'          => Hash::make('raflyhelm23!'),
+                    'store_id'          => $storeId,
+                    'email_verified_at' => now(),
+                ],
+            );
 
-        $kasir2 = User::create([
-            'name'     => 'Kasir Cabang 2',
-            'email'    => 'kasir2@raflyhelm.com',
-            'password' => Hash::make('raflyhelm23!'),
-            'store_id' => $store2->id,
-        ]);
-        $kasir2->assignRole('kasir');
+            if (! $user->hasRole($role)) {
+                $user->assignRole($role);
+            }
+        }
     }
 }
