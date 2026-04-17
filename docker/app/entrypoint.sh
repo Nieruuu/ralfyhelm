@@ -21,6 +21,16 @@ if [ -d /opt/app-public.skeleton ] && [ ! -f /var/www/html/public/index.php ]; t
     cp -a /opt/app-public.skeleton/. /var/www/html/public/
 fi
 
+# ---- 1b. Seed `public/build` (Vite assets) if missing on the bind-mounted host ----
+# public/build is gitignored, so after `git pull` on the host it may be missing.
+# Copy it from the image snapshot so the app boots with working CSS/JS.
+# Subsequent `npm run build` in the container will overwrite this with a fresh build.
+if [ -d /opt/app-public.skeleton/build ] && [ ! -f /var/www/html/public/build/manifest.json ]; then
+    echo "[entrypoint] Seeding public/build from image snapshot..."
+    mkdir -p /var/www/html/public/build
+    cp -a /opt/app-public.skeleton/build/. /var/www/html/public/build/
+fi
+
 # ---- 2. Seed `storage/` skeleton if the volume is empty ----
 if [ ! -d /var/www/html/storage/framework ]; then
     echo "[entrypoint] Seeding empty storage volume from image snapshot..."
