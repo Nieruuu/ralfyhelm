@@ -206,8 +206,11 @@ new class extends Component {
 
                 {{-- Clear Filters --}}
                 <div>
-                    <flux:button type="button" variant="ghost" size="sm" wire:click="clearFilters">
-                        <flux:icon.x-mark class="size-4" />
+                    <flux:button type="button" variant="outline" wire:click="clearFilters" class="text-rose-600 border-rose-200 hover:bg-rose-50 hover:border-rose-300 dark:border-rose-500/30 dark:text-rose-400 dark:hover:bg-rose-500/10">
+                        <div class="flex items-center gap-1.5">
+                            <flux:icon.x-mark class="size-4" />
+                            <span>Hapus filter</span>
+                        </div>
                     </flux:button>
                 </div>
             </div>
