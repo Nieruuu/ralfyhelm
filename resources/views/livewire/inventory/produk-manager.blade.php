@@ -675,9 +675,10 @@ new class extends Component {
                 <flux:input 
                     wire:model="cost_price" 
                     type="number"
-                    label="Harga Modal (Opsional)" 
+                    label="Harga Modal" 
                     placeholder="0"
                     min="0"
+                    required
                 />
 
                 {{-- Gambar --}}
