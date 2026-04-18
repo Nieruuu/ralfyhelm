@@ -17,6 +17,16 @@ new class extends Component {
         return [
             'sales_today' => Transaction::whereDate('created_at', $today)->sum('grand_total'),
             'sales_month' => Transaction::whereDate('created_at', '>=', $thisMonth)->sum('grand_total'),
+            'profit_today' => \DB::table('transaction_items')
+                ->join('transactions', 'transaction_items.transaction_id', '=', 'transactions.id')
+                ->whereDate('transactions.created_at', $today)
+                ->selectRaw('SUM(transaction_items.subtotal - (transaction_items.cost_at_sale * transaction_items.quantity)) as profit')
+                ->value('profit') ?? 0,
+            'profit_month' => \DB::table('transaction_items')
+                ->join('transactions', 'transaction_items.transaction_id', '=', 'transactions.id')
+                ->whereDate('transactions.created_at', '>=', $thisMonth)
+                ->selectRaw('SUM(transaction_items.subtotal - (transaction_items.cost_at_sale * transaction_items.quantity)) as profit')
+                ->value('profit') ?? 0,
             'transactions_today' => Transaction::whereDate('created_at', $today)->count(),
             'low_stock_products' => Product::whereHas('productStocks', function ($q) {
                 $q->where('quantity', '<=', 5);
@@ -96,12 +106,12 @@ new class extends Component {
 
 <div class="space-y-8">
     {{-- Stats Cards --}}
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {{-- Sales Today --}}
         <div class="rh-stat-card rh-animate-in" style="animation-delay:0ms">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
-                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Penjualan Hari Ini</p>
+                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Penjualan Kotor</p>
                     <p class="mt-2 truncate text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
                         Rp {{ number_format($this->stats['sales_today'], 0, ',', '.') }}
                     </p>
@@ -109,6 +119,24 @@ new class extends Component {
                 </div>
                 <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-inset ring-brand-100 dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-500/20">
                     <flux:icon.banknotes class="size-5" />
+                </div>
+            </div>
+        </div>
+
+        {{-- Profit Today --}}
+        <div class="rh-stat-card rh-animate-in" style="animation-delay:30ms">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Profit Hari Ini</p>
+                    <p class="mt-2 truncate text-2xl font-semibold tracking-tight text-emerald-600 dark:text-emerald-400">
+                        Rp {{ number_format($this->stats['profit_today'], 0, ',', '.') }}
+                    </p>
+                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-500">
+                        Margin {{ $this->stats['sales_today'] > 0 ? round(($this->stats['profit_today'] / $this->stats['sales_today']) * 100, 1) : 0 }}%
+                    </p>
+                </div>
+                <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20">
+                    <flux:icon.trending-up class="size-5" />
                 </div>
             </div>
         </div>

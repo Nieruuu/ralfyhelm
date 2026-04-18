@@ -216,7 +216,7 @@ new class extends Component {
             'category_id' => 'required|exists:categories,id',
             'sku' => 'required|string|max:50|unique:products,sku,' . $this->editingId,
             'price' => 'required|numeric|min:0',
-            'cost_price' => 'nullable|numeric|min:0',
+            'cost_price' => 'required|numeric|min:0',
             'description' => 'nullable|string',
             'image' => 'nullable|image|max:2048', // max 2MB
         ];

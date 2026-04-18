@@ -14,6 +14,7 @@ class TransactionItem extends Model
         'product_id',
         'quantity',
         'unit_price',
+        'cost_at_sale',
         'discount_amount',
         'service_fee',
         'service_note',
@@ -24,6 +25,7 @@ class TransactionItem extends Model
     {
         return [
             'unit_price'      => 'decimal:2',
+            'cost_at_sale'    => 'decimal:2',
             'discount_amount' => 'decimal:2',
             'service_fee'     => 'decimal:2',
             'subtotal'        => 'decimal:2',
