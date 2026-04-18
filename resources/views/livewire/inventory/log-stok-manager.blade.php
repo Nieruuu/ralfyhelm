@@ -175,9 +175,16 @@ new class extends Component {
                         const i = $el.querySelector('input');
                         if (i.type === 'text') {
                             i.type = 'date';
-                            i.focus();
                             $nextTick(() => { try { i.showPicker && i.showPicker(); } catch (e) {} });
                         }
+                    "
+                    x-on:change="
+                        $event.target.blur();
+                        if (!$event.target.value) $event.target.type = 'text';
+                    "
+                    x-on:cancel="
+                        $event.target.blur();
+                        if (!$event.target.value) $event.target.type = 'text';
                     "
                     x-on:focusout="if (!$el.querySelector('input').value) $el.querySelector('input').type = 'text'"
                 >
@@ -199,9 +206,16 @@ new class extends Component {
                         const i = $el.querySelector('input');
                         if (i.type === 'text') {
                             i.type = 'date';
-                            i.focus();
                             $nextTick(() => { try { i.showPicker && i.showPicker(); } catch (e) {} });
                         }
+                    "
+                    x-on:change="
+                        $event.target.blur();
+                        if (!$event.target.value) $event.target.type = 'text';
+                    "
+                    x-on:cancel="
+                        $event.target.blur();
+                        if (!$event.target.value) $event.target.type = 'text';
                     "
                     x-on:focusout="if (!$el.querySelector('input').value) $el.querySelector('input').type = 'text'"
                 >
