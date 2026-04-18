@@ -81,55 +81,69 @@ new class extends Component {
         if ($this->image) {
             try {
                 $path = $this->image->getRealPath();
-                $this->resizeImage($path, 800, 800);
-            } catch (\Exception $e) {
-                // If resize fails, continue with original
+                $resized = $this->resizeImage($path, 800, 800);
+
+                if (! $resized) {
+                    // Resize unsupported or failed — keep original file
+                    \Log::warning('Product image resize skipped', ['path' => $path]);
+                }
+            } catch (\Throwable $e) {
+                // Reset image so wire:loading state is cleared and user can retry
+                $this->image = null;
+                Flux::toast(variant: 'warning', text: 'Gagal memproses gambar. Coba format JPG/PNG atau file lain.');
             }
         }
     }
 
     /**
-     * Resize image using GD library
+     * Resize image using GD library. Returns true on success, false on skip/failure.
      */
-    private function resizeImage(string $path, int $maxWidth, int $maxHeight): void
+    private function resizeImage(string $path, int $maxWidth, int $maxHeight): bool
     {
-        $info = getimagesize($path);
-        if (!$info) return;
+        $info = @getimagesize($path);
+        if (! $info) {
+            return false;
+        }
 
-        list($origWidth, $origHeight, $type) = $info;
+        [$origWidth, $origHeight, $type] = $info;
+
+        // Only handle supported image types
+        $supported = [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP];
+        if (! in_array($type, $supported, true)) {
+            return false;
+        }
 
         // Calculate new dimensions
         $ratio = min($maxWidth / $origWidth, $maxHeight / $origHeight);
-        
-        if ($ratio >= 1) return; // Image is already small enough
 
-        $newWidth = (int)($origWidth * $ratio);
-        $newHeight = (int)($origHeight * $ratio);
-
-        // Create source image
-        switch ($type) {
-            case IMAGETYPE_JPEG:
-                $srcImage = imagecreatefromjpeg($path);
-                break;
-            case IMAGETYPE_PNG:
-                $srcImage = imagecreatefrompng($path);
-                imagealphablending($srcImage, true);
-                imagesavealpha($srcImage, true);
-                break;
-            case IMAGETYPE_WEBP:
-                $srcImage = imagecreatefromwebp($path);
-                break;
-            default:
-                return;
+        if ($ratio >= 1) {
+            return true; // Image is already small enough
         }
 
-        if (!$srcImage) return;
+        $newWidth = (int) ($origWidth * $ratio);
+        $newHeight = (int) ($origHeight * $ratio);
+
+        // Create source image
+        $srcImage = match ($type) {
+            IMAGETYPE_JPEG => @imagecreatefromjpeg($path),
+            IMAGETYPE_PNG  => @imagecreatefrompng($path),
+            IMAGETYPE_WEBP => @imagecreatefromwebp($path),
+            default => false,
+        };
+
+        if (! $srcImage) {
+            return false;
+        }
 
         // Create destination image
         $dstImage = imagecreatetruecolor($newWidth, $newHeight);
+        if (! $dstImage) {
+            imagedestroy($srcImage);
+            return false;
+        }
 
-        // Preserve transparency for PNG
-        if ($type == IMAGETYPE_PNG) {
+        // Preserve transparency for PNG and WebP
+        if ($type === IMAGETYPE_PNG || $type === IMAGETYPE_WEBP) {
             imagealphablending($dstImage, false);
             imagesavealpha($dstImage, true);
             $transparent = imagecolorallocatealpha($dstImage, 255, 255, 255, 127);
@@ -137,28 +151,31 @@ new class extends Component {
         }
 
         // Resize
-        imagecopyresampled(
+        $resized = imagecopyresampled(
             $dstImage, $srcImage,
             0, 0, 0, 0,
             $newWidth, $newHeight,
             $origWidth, $origHeight
         );
 
-        // Save
-        switch ($type) {
-            case IMAGETYPE_JPEG:
-                imagejpeg($dstImage, $path, 85);
-                break;
-            case IMAGETYPE_PNG:
-                imagepng($dstImage, $path, 8);
-                break;
-            case IMAGETYPE_WEBP:
-                imagewebp($dstImage, $path, 85);
-                break;
+        if (! $resized) {
+            imagedestroy($srcImage);
+            imagedestroy($dstImage);
+            return false;
         }
+
+        // Save
+        $saved = match ($type) {
+            IMAGETYPE_JPEG => @imagejpeg($dstImage, $path, 85),
+            IMAGETYPE_PNG  => @imagepng($dstImage, $path, 8),
+            IMAGETYPE_WEBP => @imagewebp($dstImage, $path, 85),
+            default => false,
+        };
 
         imagedestroy($srcImage);
         imagedestroy($dstImage);
+
+        return (bool) $saved;
     }
 
     public function generateSku(): string
@@ -726,7 +743,11 @@ new class extends Component {
                                             type="file" 
                                             wire:model="image"
                                             accept="image/jpeg,image/png,image/webp"
-                                            class="block w-full text-sm text-zinc-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-zinc-100 file:text-zinc-700 hover:file:bg-zinc-200 dark:file:bg-zinc-800 dark:file:text-zinc-300 cursor-pointer"
+                                            class="block w-full text-sm text-zinc-500 
+                                                file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold 
+                                                file:bg-blue-600 file:text-white hover:file:bg-blue-700 
+                                                dark:file:bg-blue-500 dark:hover:file:bg-blue-600 
+                                                cursor-pointer"
                                         >
                                         <p class="mt-2 text-xs text-zinc-500">
                                             Format: JPG, PNG, WebP. Max 2MB. Auto-resize ke 800px.
