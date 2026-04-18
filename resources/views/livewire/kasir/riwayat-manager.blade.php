@@ -148,30 +148,38 @@ new class extends Component {
             </div>
 
             <div class="flex flex-col gap-3 sm:flex-row lg:items-center">
-                <div
-                    class="w-full sm:w-44"
-                    x-data
-                    x-init="if (!$el.querySelector('input').value) $el.querySelector('input').type = 'text'"
-                >
+                <div class="relative w-full sm:w-44">
                     <flux:input
-                        wire:model.live="filterDateFrom"
-                        type="date"
+                        type="text"
                         icon="calendar-days"
                         placeholder="dd/mm/yyyy"
+                        value="{{ $filterDateFrom ? date('d/m/Y', strtotime($filterDateFrom)) : '' }}"
+                        readonly
+                        tabindex="-1"
+                        aria-hidden="true"
+                    />
+                    <input
+                        type="date"
+                        wire:model.live="filterDateFrom"
                         aria-label="Dari tanggal"
+                        class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                     />
                 </div>
-                <div
-                    class="w-full sm:w-44"
-                    x-data
-                    x-init="if (!$el.querySelector('input').value) $el.querySelector('input').type = 'text'"
-                >
+                <div class="relative w-full sm:w-44">
                     <flux:input
-                        wire:model.live="filterDateTo"
-                        type="date"
+                        type="text"
                         icon="calendar-days"
                         placeholder="dd/mm/yyyy"
+                        value="{{ $filterDateTo ? date('d/m/Y', strtotime($filterDateTo)) : '' }}"
+                        readonly
+                        tabindex="-1"
+                        aria-hidden="true"
+                    />
+                    <input
+                        type="date"
+                        wire:model.live="filterDateTo"
                         aria-label="Sampai tanggal"
+                        class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                     />
                 </div>
                 <div class="w-full sm:w-44">
