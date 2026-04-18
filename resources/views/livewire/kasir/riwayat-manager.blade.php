@@ -148,11 +148,23 @@ new class extends Component {
             </div>
 
             <div class="flex flex-col gap-3 sm:flex-row lg:items-center">
-                <div class="w-full sm:w-40">
-                    <flux:input wire:model.live="filterDateFrom" type="date" placeholder="Dari" />
+                <div class="w-full sm:w-44">
+                    <flux:input
+                        wire:model.live="filterDateFrom"
+                        type="date"
+                        icon="calendar-days"
+                        placeholder="dd/mm/yyyy"
+                        aria-label="Dari tanggal"
+                    />
                 </div>
-                <div class="w-full sm:w-40">
-                    <flux:input wire:model.live="filterDateTo" type="date" placeholder="Sampai" />
+                <div class="w-full sm:w-44">
+                    <flux:input
+                        wire:model.live="filterDateTo"
+                        type="date"
+                        icon="calendar-days"
+                        placeholder="dd/mm/yyyy"
+                        aria-label="Sampai tanggal"
+                    />
                 </div>
                 <div class="w-full sm:w-44">
                     <flux:select wire:model.live="filterPaymentMethod">

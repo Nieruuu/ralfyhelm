@@ -167,33 +167,25 @@ new class extends Component {
                 </div>
 
                 {{-- Date From --}}
-                <div class="relative w-full sm:w-44">
+                <div class="w-full sm:w-44">
                     <flux:input
                         wire:model.live="filterDateFrom"
                         type="date"
                         icon="calendar-days"
+                        placeholder="dd/mm/yyyy"
                         aria-label="Dari tanggal"
                     />
-                    @if (empty($filterDateFrom))
-                        <span class="lg:hidden pointer-events-none absolute inset-y-0 left-10 flex items-center text-sm text-zinc-400 dark:text-zinc-500">
-                            dd/mm/yyyy
-                        </span>
-                    @endif
                 </div>
 
                 {{-- Date To --}}
-                <div class="relative w-full sm:w-44">
+                <div class="w-full sm:w-44">
                     <flux:input
                         wire:model.live="filterDateTo"
                         type="date"
                         icon="calendar-days"
+                        placeholder="dd/mm/yyyy"
                         aria-label="Sampai tanggal"
                     />
-                    @if (empty($filterDateTo))
-                        <span class="lg:hidden pointer-events-none absolute inset-y-0 left-10 flex items-center text-sm text-zinc-400 dark:text-zinc-500">
-                            dd/mm/yyyy
-                        </span>
-                    @endif
                 </div>
 
                 {{-- Clear Filters --}}
