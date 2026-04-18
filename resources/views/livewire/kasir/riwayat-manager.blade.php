@@ -148,7 +148,11 @@ new class extends Component {
             </div>
 
             <div class="flex flex-col gap-3 sm:flex-row lg:items-center">
-                <div class="w-full sm:w-44">
+                <div
+                    class="w-full sm:w-44"
+                    x-data
+                    x-init="if (!$el.querySelector('input').value) $el.querySelector('input').type = 'text'"
+                >
                     <flux:input
                         wire:model.live="filterDateFrom"
                         type="date"
@@ -157,7 +161,11 @@ new class extends Component {
                         aria-label="Dari tanggal"
                     />
                 </div>
-                <div class="w-full sm:w-44">
+                <div
+                    class="w-full sm:w-44"
+                    x-data
+                    x-init="if (!$el.querySelector('input').value) $el.querySelector('input').type = 'text'"
+                >
                     <flux:input
                         wire:model.live="filterDateTo"
                         type="date"
