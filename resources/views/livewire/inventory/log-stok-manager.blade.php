@@ -167,65 +167,33 @@ new class extends Component {
                 </div>
 
                 {{-- Date From --}}
-                <div
-                    class="w-full sm:w-44"
-                    x-data
-                    x-init="if (!$el.querySelector('input').value) $el.querySelector('input').type = 'text'"
-                    x-on:pointerdown="
-                        const i = $el.querySelector('input');
-                        if (i.type === 'text') {
-                            i.type = 'date';
-                            $nextTick(() => { try { i.showPicker && i.showPicker(); } catch (e) {} });
-                        }
-                    "
-                    x-on:change="
-                        $event.target.blur();
-                        if (!$event.target.value) $event.target.type = 'text';
-                    "
-                    x-on:cancel="
-                        $event.target.blur();
-                        if (!$event.target.value) $event.target.type = 'text';
-                    "
-                    x-on:focusout="if (!$el.querySelector('input').value) $el.querySelector('input').type = 'text'"
-                >
+                <div class="relative w-full sm:w-44">
                     <flux:input
                         wire:model.live="filterDateFrom"
                         type="date"
                         icon="calendar-days"
-                        placeholder="dd/mm/yyyy"
                         aria-label="Dari tanggal"
                     />
+                    @if (empty($filterDateFrom))
+                        <span class="lg:hidden pointer-events-none absolute inset-y-0 left-10 flex items-center text-sm text-zinc-400 dark:text-zinc-500">
+                            dd/mm/yyyy
+                        </span>
+                    @endif
                 </div>
 
                 {{-- Date To --}}
-                <div
-                    class="w-full sm:w-44"
-                    x-data
-                    x-init="if (!$el.querySelector('input').value) $el.querySelector('input').type = 'text'"
-                    x-on:pointerdown="
-                        const i = $el.querySelector('input');
-                        if (i.type === 'text') {
-                            i.type = 'date';
-                            $nextTick(() => { try { i.showPicker && i.showPicker(); } catch (e) {} });
-                        }
-                    "
-                    x-on:change="
-                        $event.target.blur();
-                        if (!$event.target.value) $event.target.type = 'text';
-                    "
-                    x-on:cancel="
-                        $event.target.blur();
-                        if (!$event.target.value) $event.target.type = 'text';
-                    "
-                    x-on:focusout="if (!$el.querySelector('input').value) $el.querySelector('input').type = 'text'"
-                >
+                <div class="relative w-full sm:w-44">
                     <flux:input
                         wire:model.live="filterDateTo"
                         type="date"
                         icon="calendar-days"
-                        placeholder="dd/mm/yyyy"
                         aria-label="Sampai tanggal"
                     />
+                    @if (empty($filterDateTo))
+                        <span class="lg:hidden pointer-events-none absolute inset-y-0 left-10 flex items-center text-sm text-zinc-400 dark:text-zinc-500">
+                            dd/mm/yyyy
+                        </span>
+                    @endif
                 </div>
 
                 {{-- Clear Filters --}}
