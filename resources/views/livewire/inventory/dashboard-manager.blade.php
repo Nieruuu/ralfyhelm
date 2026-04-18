@@ -136,7 +136,7 @@ new class extends Component {
                     </p>
                 </div>
                 <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20">
-                    <flux:icon.trending-up class="size-5" />
+                    <flux:icon.chart-bar class="size-5" />
                 </div>
             </div>
         </div>
