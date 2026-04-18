@@ -171,7 +171,14 @@ new class extends Component {
                     class="w-full sm:w-44"
                     x-data
                     x-init="if (!$el.querySelector('input').value) $el.querySelector('input').type = 'text'"
-                    x-on:focusin="$el.querySelector('input').type = 'date'"
+                    x-on:pointerdown="
+                        const i = $el.querySelector('input');
+                        if (i.type === 'text') {
+                            i.type = 'date';
+                            i.focus();
+                            $nextTick(() => { try { i.showPicker && i.showPicker(); } catch (e) {} });
+                        }
+                    "
                     x-on:focusout="if (!$el.querySelector('input').value) $el.querySelector('input').type = 'text'"
                 >
                     <flux:input
@@ -188,7 +195,14 @@ new class extends Component {
                     class="w-full sm:w-44"
                     x-data
                     x-init="if (!$el.querySelector('input').value) $el.querySelector('input').type = 'text'"
-                    x-on:focusin="$el.querySelector('input').type = 'date'"
+                    x-on:pointerdown="
+                        const i = $el.querySelector('input');
+                        if (i.type === 'text') {
+                            i.type = 'date';
+                            i.focus();
+                            $nextTick(() => { try { i.showPicker && i.showPicker(); } catch (e) {} });
+                        }
+                    "
                     x-on:focusout="if (!$el.querySelector('input').value) $el.querySelector('input').type = 'text'"
                 >
                     <flux:input
