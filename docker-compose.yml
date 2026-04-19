@@ -17,7 +17,11 @@ services:
     networks:
       - raflyhelm-network
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p${MYSQL_ROOT_PASSWORD:-root_password} --silent"]
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping -h localhost -u root -p${MYSQL_ROOT_PASSWORD:-root_password} --silent",
+        ]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -92,6 +96,7 @@ services:
       N8N_BASIC_AUTH_PASSWORD: ${N8N_PASSWORD:-n8n_password}
       N8N_HOST: ${N8N_HOST:-100.119.209.46}
       N8N_PORT: 5678
+      N8N_SECURE_COOKIE: false
       N8N_PROTOCOL: http
       WEBHOOK_URL: http://${N8N_HOST:-100.119.209.46}:5678/
       GENERIC_TIMEZONE: Asia/Jakarta
