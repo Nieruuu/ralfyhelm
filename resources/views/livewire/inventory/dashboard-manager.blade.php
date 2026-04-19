@@ -106,12 +106,12 @@ new class extends Component {
 
 <div class="space-y-8">
     {{-- Stats Cards --}}
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {{-- Sales Today --}}
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {{-- Omset Hari Ini --}}
         <div class="rh-stat-card rh-animate-in" style="animation-delay:0ms">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
-                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Penjualan Kotor</p>
+                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Omset Hari Ini</p>
                     <p class="mt-2 truncate text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
                         Rp {{ number_format($this->stats['sales_today'], 0, ',', '.') }}
                     </p>
@@ -123,11 +123,11 @@ new class extends Component {
             </div>
         </div>
 
-        {{-- Profit Today --}}
+        {{-- Profit Hari Ini --}}
         <div class="rh-stat-card rh-animate-in" style="animation-delay:30ms">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
-                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Profit Hari Ini</p>
+                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Laba Hari Ini</p>
                     <p class="mt-2 truncate text-2xl font-semibold tracking-tight text-emerald-600 dark:text-emerald-400">
                         Rp {{ number_format($this->stats['profit_today'], 0, ',', '.') }}
                     </p>
@@ -136,29 +136,13 @@ new class extends Component {
                     </p>
                 </div>
                 <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20">
-                    <flux:icon.chart-bar class="size-5" />
+                    <flux:icon.arrow-trending-up class="size-5" />
                 </div>
             </div>
         </div>
 
-        {{-- Sales This Month --}}
+        {{-- Transaksi Hari Ini --}}
         <div class="rh-stat-card rh-animate-in" style="animation-delay:60ms">
-            <div class="flex items-start justify-between gap-3">
-                <div class="min-w-0">
-                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Penjualan Bulan Ini</p>
-                    <p class="mt-2 truncate text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-                        Rp {{ number_format($this->stats['sales_month'], 0, ',', '.') }}
-                    </p>
-                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-500">{{ now()->translatedFormat('F Y') }}</p>
-                </div>
-                <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-300 dark:ring-indigo-500/20">
-                    <flux:icon.chart-bar class="size-5" />
-                </div>
-            </div>
-        </div>
-
-        {{-- Transactions Today --}}
-        <div class="rh-stat-card rh-animate-in" style="animation-delay:120ms">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                     <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Transaksi Hari Ini</p>
@@ -168,14 +152,48 @@ new class extends Component {
                     </p>
                     <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-500">Total hari ini</p>
                 </div>
-                <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20">
+                <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600 ring-1 ring-inset ring-sky-100 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/20">
                     <flux:icon.shopping-cart class="size-5" />
                 </div>
             </div>
         </div>
 
-        {{-- Low Stock Alert --}}
-        <div class="rh-stat-card rh-animate-in" style="animation-delay:180ms">
+        {{-- Omset Bulan Ini --}}
+        <div class="rh-stat-card rh-animate-in" style="animation-delay:90ms">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Omset Bulan Ini</p>
+                    <p class="mt-2 truncate text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+                        Rp {{ number_format($this->stats['sales_month'], 0, ',', '.') }}
+                    </p>
+                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-500">{{ now()->translatedFormat('F Y') }}</p>
+                </div>
+                <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-300 dark:ring-indigo-500/20">
+                    <flux:icon.banknotes class="size-5" />
+                </div>
+            </div>
+        </div>
+
+        {{-- Laba Bulan Ini --}}
+        <div class="rh-stat-card rh-animate-in" style="animation-delay:120ms">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Laba Bulan Ini</p>
+                    <p class="mt-2 truncate text-2xl font-semibold tracking-tight text-emerald-600 dark:text-emerald-400">
+                        Rp {{ number_format($this->stats['profit_month'], 0, ',', '.') }}
+                    </p>
+                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-500">
+                        Margin {{ $this->stats['sales_month'] > 0 ? round(($this->stats['profit_month'] / $this->stats['sales_month']) * 100, 1) : 0 }}%
+                    </p>
+                </div>
+                <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20">
+                    <flux:icon.arrow-trending-up class="size-5" />
+                </div>
+            </div>
+        </div>
+
+        {{-- Stok Menipis --}}
+        <div class="rh-stat-card rh-animate-in" style="animation-delay:150ms">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                     <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Stok Menipis</p>
