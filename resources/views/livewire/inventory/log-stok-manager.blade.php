@@ -181,8 +181,9 @@ new class extends Component {
                         type="date"
                         wire:model.live="filterDateFrom"
                         aria-label="Dari tanggal"
-                        class="absolute inset-0 h-full w-full cursor-pointer opacity-0 scheme-dark"
+                        class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                         style="z-index:10"
+                        x-on:click="$el.showPicker()"
                     />
                 </div>
 
@@ -201,8 +202,9 @@ new class extends Component {
                         type="date"
                         wire:model.live="filterDateTo"
                         aria-label="Sampai tanggal"
-                        class="absolute inset-0 h-full w-full cursor-pointer opacity-0 scheme-dark"
+                        class="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                         style="z-index:10"
+                        x-on:click="$el.showPicker()"
                     />
                 </div>
 
