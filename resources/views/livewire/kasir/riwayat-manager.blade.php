@@ -148,20 +148,40 @@ new class extends Component {
             </div>
 
             <div class="flex flex-col gap-3 sm:flex-row lg:items-center">
-                <div class="w-full sm:w-44">
+                <div class="relative w-full sm:w-44">
                     <flux:input
+                        type="text"
+                        icon="calendar-days"
+                        placeholder="Dari tanggal"
+                        value="{{ $filterDateFrom ? date('d/m/Y', strtotime($filterDateFrom)) : '' }}"
+                        readonly
+                        tabindex="-1"
+                        aria-hidden="true"
+                    />
+                    <input
                         type="date"
                         wire:model.live="filterDateFrom"
-                        icon="calendar-days"
                         aria-label="Dari tanggal"
+                        class="absolute inset-0 h-full w-full cursor-pointer opacity-0 [color-scheme:dark]"
+                        style="z-index:10"
                     />
                 </div>
-                <div class="w-full sm:w-44">
+                <div class="relative w-full sm:w-44">
                     <flux:input
+                        type="text"
+                        icon="calendar-days"
+                        placeholder="Sampai tanggal"
+                        value="{{ $filterDateTo ? date('d/m/Y', strtotime($filterDateTo)) : '' }}"
+                        readonly
+                        tabindex="-1"
+                        aria-hidden="true"
+                    />
+                    <input
                         type="date"
                         wire:model.live="filterDateTo"
-                        icon="calendar-days"
                         aria-label="Sampai tanggal"
+                        class="absolute inset-0 h-full w-full cursor-pointer opacity-0 [color-scheme:dark]"
+                        style="z-index:10"
                     />
                 </div>
                 <div class="w-full sm:w-44">
