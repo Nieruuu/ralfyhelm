@@ -17,16 +17,8 @@ new class extends Component {
         return [
             'sales_today' => Transaction::whereDate('created_at', $today)->sum('grand_total'),
             'sales_month' => Transaction::whereDate('created_at', '>=', $thisMonth)->sum('grand_total'),
-            'profit_today' => \DB::table('transaction_items')
-                ->join('transactions', 'transaction_items.transaction_id', '=', 'transactions.id')
-                ->whereDate('transactions.created_at', $today)
-                ->selectRaw('SUM(transaction_items.subtotal - (transaction_items.cost_at_sale * transaction_items.quantity)) as profit')
-                ->value('profit') ?? 0,
-            'profit_month' => \DB::table('transaction_items')
-                ->join('transactions', 'transaction_items.transaction_id', '=', 'transactions.id')
-                ->whereDate('transactions.created_at', '>=', $thisMonth)
-                ->selectRaw('SUM(transaction_items.subtotal - (transaction_items.cost_at_sale * transaction_items.quantity)) as profit')
-                ->value('profit') ?? 0,
+            'profit_today' => \DB::table('transaction_items')->join('transactions', 'transaction_items.transaction_id', '=', 'transactions.id')->whereDate('transactions.created_at', $today)->selectRaw('SUM(transaction_items.subtotal - (transaction_items.cost_at_sale * transaction_items.quantity)) as profit')->value('profit') ?? 0,
+            'profit_month' => \DB::table('transaction_items')->join('transactions', 'transaction_items.transaction_id', '=', 'transactions.id')->whereDate('transactions.created_at', '>=', $thisMonth)->selectRaw('SUM(transaction_items.subtotal - (transaction_items.cost_at_sale * transaction_items.quantity)) as profit')->value('profit') ?? 0,
             'transactions_today' => Transaction::whereDate('created_at', $today)->count(),
             'low_stock_products' => Product::whereHas('productStocks', function ($q) {
                 $q->where('quantity', '<=', 5);
@@ -37,10 +29,7 @@ new class extends Component {
     #[Computed]
     public function lowStockProducts()
     {
-        return Product::with([
-                'category',
-                'productStocks' => fn ($q) => $q->where('quantity', '<=', 5)->with('store'),
-            ])
+        return Product::with(['category', 'productStocks' => fn($q) => $q->where('quantity', '<=', 5)->with('store')])
             ->whereHas('productStocks', function ($q) {
                 $q->where('quantity', '<=', 5);
             })
@@ -111,13 +100,16 @@ new class extends Component {
         <div class="rh-stat-card rh-animate-in" style="animation-delay:0ms">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
-                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Omset Hari Ini</p>
+                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Omset Hari
+                        Ini</p>
                     <p class="mt-2 truncate text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
                         Rp {{ number_format($this->stats['sales_today'], 0, ',', '.') }}
                     </p>
-                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-500">{{ now()->translatedFormat('l, d M Y') }}</p>
+                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-500">{{ now()->translatedFormat('l, d M Y') }}
+                    </p>
                 </div>
-                <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-inset ring-brand-100 dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-500/20">
+                <div
+                    class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-inset ring-brand-100 dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-500/20">
                     <flux:icon.banknotes class="size-5" />
                 </div>
             </div>
@@ -127,33 +119,20 @@ new class extends Component {
         <div class="rh-stat-card rh-animate-in" style="animation-delay:30ms">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
-                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Laba Hari Ini</p>
-                    <p class="mt-2 truncate text-2xl font-semibold tracking-tight text-emerald-600 dark:text-emerald-400">
+                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Laba Hari
+                        Ini</p>
+                    <p
+                        class="mt-2 truncate text-2xl font-semibold tracking-tight text-emerald-600 dark:text-emerald-400">
                         Rp {{ number_format($this->stats['profit_today'], 0, ',', '.') }}
                     </p>
                     <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-500">
-                        Margin {{ $this->stats['sales_today'] > 0 ? round(($this->stats['profit_today'] / $this->stats['sales_today']) * 100, 1) : 0 }}%
+                        Margin
+                        {{ $this->stats['sales_today'] > 0 ? round(($this->stats['profit_today'] / $this->stats['sales_today']) * 100, 1) : 0 }}%
                     </p>
                 </div>
-                <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20">
+                <div
+                    class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20">
                     <flux:icon.arrow-trending-up class="size-5" />
-                </div>
-            </div>
-        </div>
-
-        {{-- Transaksi Hari Ini --}}
-        <div class="rh-stat-card rh-animate-in" style="animation-delay:60ms">
-            <div class="flex items-start justify-between gap-3">
-                <div class="min-w-0">
-                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Transaksi Hari Ini</p>
-                    <p class="mt-2 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
-                        {{ $this->stats['transactions_today'] }}
-                        <span class="ml-1 text-sm font-normal text-zinc-400">transaksi</span>
-                    </p>
-                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-500">Total hari ini</p>
-                </div>
-                <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600 ring-1 ring-inset ring-sky-100 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/20">
-                    <flux:icon.shopping-cart class="size-5" />
                 </div>
             </div>
         </div>
@@ -162,13 +141,15 @@ new class extends Component {
         <div class="rh-stat-card rh-animate-in" style="animation-delay:90ms">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
-                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Omset Bulan Ini</p>
+                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Omset Bulan
+                        Ini</p>
                     <p class="mt-2 truncate text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
                         Rp {{ number_format($this->stats['sales_month'], 0, ',', '.') }}
                     </p>
                     <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-500">{{ now()->translatedFormat('F Y') }}</p>
                 </div>
-                <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-300 dark:ring-indigo-500/20">
+                <div
+                    class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-inset ring-indigo-100 dark:bg-indigo-500/10 dark:text-indigo-300 dark:ring-indigo-500/20">
                     <flux:icon.banknotes class="size-5" />
                 </div>
             </div>
@@ -178,16 +159,39 @@ new class extends Component {
         <div class="rh-stat-card rh-animate-in" style="animation-delay:120ms">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
-                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Laba Bulan Ini</p>
-                    <p class="mt-2 truncate text-2xl font-semibold tracking-tight text-emerald-600 dark:text-emerald-400">
+                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Laba Bulan
+                        Ini</p>
+                    <p
+                        class="mt-2 truncate text-2xl font-semibold tracking-tight text-emerald-600 dark:text-emerald-400">
                         Rp {{ number_format($this->stats['profit_month'], 0, ',', '.') }}
                     </p>
                     <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-500">
-                        Margin {{ $this->stats['sales_month'] > 0 ? round(($this->stats['profit_month'] / $this->stats['sales_month']) * 100, 1) : 0 }}%
+                        Margin
+                        {{ $this->stats['sales_month'] > 0 ? round(($this->stats['profit_month'] / $this->stats['sales_month']) * 100, 1) : 0 }}%
                     </p>
                 </div>
-                <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20">
+                <div
+                    class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-inset ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20">
                     <flux:icon.arrow-trending-up class="size-5" />
+                </div>
+            </div>
+        </div>
+
+        {{-- Transaksi Hari Ini --}}
+        <div class="rh-stat-card rh-animate-in" style="animation-delay:60ms">
+            <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Transaksi
+                        Hari Ini</p>
+                    <p class="mt-2 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
+                        {{ $this->stats['transactions_today'] }}
+                        <span class="ml-1 text-sm font-normal text-zinc-400">transaksi</span>
+                    </p>
+                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-500">Total hari ini</p>
+                </div>
+                <div
+                    class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600 ring-1 ring-inset ring-sky-100 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/20">
+                    <flux:icon.shopping-cart class="size-5" />
                 </div>
             </div>
         </div>
@@ -196,16 +200,19 @@ new class extends Component {
         <div class="rh-stat-card rh-animate-in" style="animation-delay:150ms">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
-                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Stok Menipis</p>
+                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Stok Menipis
+                    </p>
                     <p class="mt-2 text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
                         {{ $this->stats['low_stock_products'] }}
                         <span class="ml-1 text-sm font-normal text-zinc-400">produk</span>
                     </p>
-                    <p class="mt-1 text-xs {{ $this->stats['low_stock_products'] > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-500' }}">
+                    <p
+                        class="mt-1 text-xs {{ $this->stats['low_stock_products'] > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-zinc-500' }}">
                         {{ $this->stats['low_stock_products'] > 0 ? 'Perlu perhatian' : 'Semua aman' }}
                     </p>
                 </div>
-                <div class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-inset ring-amber-100 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20">
+                <div
+                    class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-inset ring-amber-100 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20">
                     <flux:icon.exclamation-triangle class="size-5" />
                 </div>
             </div>
@@ -222,7 +229,8 @@ new class extends Component {
                     <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Produk dengan stok ≤ 5 unit</p>
                 </div>
                 @if ($this->lowStockProducts->count() > 0)
-                    <span class="rh-chip bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30">
+                    <span
+                        class="rh-chip bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30">
                         <span class="size-1.5 rounded-full bg-amber-500"></span>
                         {{ $this->lowStockProducts->count() }} produk
                     </span>
@@ -237,13 +245,17 @@ new class extends Component {
                             $lowest = $lowStocks->first();
                             $lowestQty = $lowest?->quantity ?? 0;
                         @endphp
-                        <li class="group flex items-center justify-between gap-3 py-3 transition-colors first:pt-0 last:pb-0">
+                        <li
+                            class="group flex items-center justify-between gap-3 py-3 transition-colors first:pt-0 last:pb-0">
                             <div class="min-w-0">
-                                <div class="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $product->name }}</div>
-                                <div class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
+                                <div class="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                                    {{ $product->name }}</div>
+                                <div
+                                    class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
                                     <span class="truncate">{{ $product->category?->name ?? 'Tanpa Kategori' }}</span>
                                     @foreach ($lowStocks as $stock)
-                                        <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30">
+                                        <span
+                                            class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30">
                                             {{ $stock->store?->name ?? 'Cabang ?' }}: {{ $stock->quantity }}
                                         </span>
                                     @endforeach
@@ -251,9 +263,11 @@ new class extends Component {
                             </div>
                             <div class="flex shrink-0 items-center gap-2">
                                 <div class="h-1.5 w-16 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
-                                    <div class="h-full rounded-full bg-amber-500 transition-all duration-500" style="width: {{ min(100, ($lowestQty / 5) * 100) }}%"></div>
+                                    <div class="h-full rounded-full bg-amber-500 transition-all duration-500"
+                                        style="width: {{ min(100, ($lowestQty / 5) * 100) }}%"></div>
                                 </div>
-                                <span class="rh-chip bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30">
+                                <span
+                                    class="rh-chip bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30">
                                     {{ $lowestQty }} unit
                                 </span>
                             </div>
@@ -262,7 +276,8 @@ new class extends Component {
                 </ul>
             @else
                 <div class="flex flex-col items-center justify-center py-10 text-center">
-                    <div class="flex size-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20">
+                    <div
+                        class="flex size-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/20">
                         <flux:icon.check-circle class="size-6" />
                     </div>
                     <p class="mt-3 text-sm font-medium text-zinc-700 dark:text-zinc-300">Semua stok aman</p>
@@ -275,10 +290,12 @@ new class extends Component {
         <section class="rh-card rh-animate-in p-6" style="animation-delay:300ms">
             <header class="mb-5 flex items-start justify-between gap-3">
                 <div>
-                    <h3 class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Produk Terlaris</h3>
+                    <h3 class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Produk Terlaris
+                    </h3>
                     <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Top 5 dalam 30 hari terakhir</p>
                 </div>
-                <span class="rh-chip bg-brand-50 text-brand-700 ring-brand-200 dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-500/30">
+                <span
+                    class="rh-chip bg-brand-50 text-brand-700 ring-brand-200 dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-500/30">
                     <flux:icon.fire class="size-3" />
                     30 hari
                 </span>
@@ -290,33 +307,39 @@ new class extends Component {
                     @foreach ($this->topProducts as $index => $product)
                         <li class="group relative">
                             <div class="flex items-center gap-3">
-                                <div class="flex size-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold
+                                <div
+                                    class="flex size-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold
                                     {{ $index === 0 ? 'bg-amber-50 text-amber-600 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30' : 'bg-zinc-100 text-zinc-600 ring-1 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700' }}">
                                     {{ $index + 1 }}
                                 </div>
                                 <div class="min-w-0 flex-1">
-                                    <div class="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $product->name }}</div>
-                                    <div class="mt-0.5 truncate text-xs text-zinc-500 dark:text-zinc-400">{{ $product->category->name ?? 'Umum' }}</div>
+                                    <div class="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                                        {{ $product->name }}</div>
+                                    <div class="mt-0.5 truncate text-xs text-zinc-500 dark:text-zinc-400">
+                                        {{ $product->category->name ?? 'Umum' }}</div>
                                 </div>
                                 <div class="shrink-0 text-right">
-                                    <div class="text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">{{ $product->total_sold }}</div>
+                                    <div class="text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
+                                        {{ $product->total_sold }}</div>
                                     <div class="text-[11px] text-zinc-500">terjual</div>
                                 </div>
                             </div>
                             <div class="mt-2 ml-11 h-1 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
                                 <div class="h-full rounded-full bg-gradient-to-r from-brand-500 to-brand-400 transition-all duration-700"
-                                     style="width: {{ ($product->total_sold / $maxSold) * 100 }}%"></div>
+                                    style="width: {{ ($product->total_sold / $maxSold) * 100 }}%"></div>
                             </div>
                         </li>
                     @endforeach
                 </ol>
             @else
                 <div class="flex flex-col items-center justify-center py-10 text-center">
-                    <div class="flex size-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-400 ring-1 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-500 dark:ring-zinc-700">
+                    <div
+                        class="flex size-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-400 ring-1 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-500 dark:ring-zinc-700">
                         <flux:icon.chart-bar class="size-6" />
                     </div>
                     <p class="mt-3 text-sm font-medium text-zinc-700 dark:text-zinc-300">Belum ada data penjualan</p>
-                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-500">Data akan muncul setelah transaksi pertama</p>
+                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-500">Data akan muncul setelah transaksi pertama
+                    </p>
                 </div>
             @endif
         </section>
@@ -325,10 +348,13 @@ new class extends Component {
         <section class="rh-card rh-animate-in p-6" style="animation-delay:360ms">
             <header class="mb-5 flex items-start justify-between gap-3">
                 <div>
-                    <h3 class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Transaksi Terbaru</h3>
-                    <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">5 transaksi paling baru dari semua cabang</p>
+                    <h3 class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Transaksi
+                        Terbaru</h3>
+                    <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">5 transaksi paling baru dari semua
+                        cabang</p>
                 </div>
-                <a href="{{ route('kasir.riwayat') }}" wire:navigate class="text-xs font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300">
+                <a href="{{ route('kasir.riwayat') }}" wire:navigate
+                    class="text-xs font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300">
                     Lihat semua →
                 </a>
             </header>
@@ -338,34 +364,42 @@ new class extends Component {
                     @foreach ($this->recentTransactions as $transaction)
                         @php
                             $methodStyles = match ($transaction->payment_method) {
-                                'cash'  => 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30',
-                                'qris'  => 'bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-500/10 dark:text-violet-300 dark:ring-violet-500/30',
-                                default => 'bg-zinc-100 text-zinc-700 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700',
+                                'cash'
+                                    => 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30',
+                                'qris'
+                                    => 'bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-500/10 dark:text-violet-300 dark:ring-violet-500/30',
+                                default
+                                    => 'bg-zinc-100 text-zinc-700 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700',
                             };
                         @endphp
                         <li class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                             <div class="min-w-0">
-                                <div class="truncate font-mono text-xs font-semibold text-zinc-900 dark:text-zinc-100">{{ $transaction->invoice_number }}</div>
-                                <div class="mt-0.5 flex items-center gap-1.5 truncate text-xs text-zinc-500 dark:text-zinc-400">
+                                <div class="truncate font-mono text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                                    {{ $transaction->invoice_number }}</div>
+                                <div
+                                    class="mt-0.5 flex items-center gap-1.5 truncate text-xs text-zinc-500 dark:text-zinc-400">
                                     <flux:icon.building-storefront class="size-3" />
                                     <span class="truncate">{{ $transaction->store->name }}</span>
                                     <span>·</span>
                                     <span class="truncate">{{ $transaction->user->name }}</span>
                                 </div>
-                                <div class="mt-0.5 text-[11px] text-zinc-400 dark:text-zinc-500">{{ $transaction->created_at->diffForHumans() }}</div>
+                                <div class="mt-0.5 text-[11px] text-zinc-400 dark:text-zinc-500">
+                                    {{ $transaction->created_at->diffForHumans() }}</div>
                             </div>
                             <div class="shrink-0 text-right">
                                 <div class="text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
                                     Rp {{ number_format($transaction->grand_total, 0, ',', '.') }}
                                 </div>
-                                <span class="rh-chip mt-1 {{ $methodStyles }}">{{ strtoupper($transaction->payment_method) }}</span>
+                                <span
+                                    class="rh-chip mt-1 {{ $methodStyles }}">{{ strtoupper($transaction->payment_method) }}</span>
                             </div>
                         </li>
                     @endforeach
                 </ul>
             @else
                 <div class="flex flex-col items-center justify-center py-10 text-center">
-                    <div class="flex size-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-400 ring-1 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-500 dark:ring-zinc-700">
+                    <div
+                        class="flex size-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-400 ring-1 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-500 dark:ring-zinc-700">
                         <flux:icon.receipt-refund class="size-6" />
                     </div>
                     <p class="mt-3 text-sm font-medium text-zinc-700 dark:text-zinc-300">Belum ada transaksi</p>
@@ -377,10 +411,13 @@ new class extends Component {
         <section class="rh-card rh-animate-in p-6" style="animation-delay:420ms">
             <header class="mb-5 flex items-start justify-between gap-3">
                 <div>
-                    <h3 class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Pergerakan Stok Terbaru</h3>
-                    <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Audit trail masuk, keluar, dan penyesuaian</p>
+                    <h3 class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Pergerakan Stok
+                        Terbaru</h3>
+                    <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Audit trail masuk, keluar, dan
+                        penyesuaian</p>
                 </div>
-                <a href="{{ route('inventory.pergerakan-stok') }}" wire:navigate class="text-xs font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300">
+                <a href="{{ route('inventory.pergerakan-stok') }}" wire:navigate
+                    class="text-xs font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300">
                     Lihat semua →
                 </a>
             </header>
@@ -390,18 +427,27 @@ new class extends Component {
                     @foreach ($this->recentStockMovements as $movement)
                         @php
                             $typeStyles = match ($movement->type) {
-                                'in'         => 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30',
-                                'out'        => 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/30',
-                                'adjustment' => 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30',
-                                default      => 'bg-zinc-100 text-zinc-700 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700',
+                                'in'
+                                    => 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30',
+                                'out'
+                                    => 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/30',
+                                'adjustment'
+                                    => 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30',
+                                default
+                                    => 'bg-zinc-100 text-zinc-700 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700',
                             };
-                            $numberColor = $movement->type === 'out' ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400';
+                            $numberColor =
+                                $movement->type === 'out'
+                                    ? 'text-rose-600 dark:text-rose-400'
+                                    : 'text-emerald-600 dark:text-emerald-400';
                         @endphp
                         <li class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                             <div class="flex min-w-0 items-center gap-3">
-                                <span class="rh-chip shrink-0 {{ $typeStyles }}">{{ $this->getTypeLabel($movement->type) }}</span>
+                                <span
+                                    class="rh-chip shrink-0 {{ $typeStyles }}">{{ $this->getTypeLabel($movement->type) }}</span>
                                 <div class="min-w-0">
-                                    <div class="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $movement->product->name }}</div>
+                                    <div class="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                                        {{ $movement->product->name }}</div>
                                     <div class="mt-0.5 truncate text-xs text-zinc-500 dark:text-zinc-400">
                                         {{ $movement->store->name }} · {{ $movement->user->name }}
                                     </div>
@@ -411,14 +457,16 @@ new class extends Component {
                                 <div class="text-sm font-semibold tabular-nums {{ $numberColor }}">
                                     {{ $movement->type === 'out' ? '−' : '+' }}{{ $movement->quantity }}
                                 </div>
-                                <div class="text-[11px] text-zinc-400 dark:text-zinc-500">{{ $movement->created_at->diffForHumans() }}</div>
+                                <div class="text-[11px] text-zinc-400 dark:text-zinc-500">
+                                    {{ $movement->created_at->diffForHumans() }}</div>
                             </div>
                         </li>
                     @endforeach
                 </ul>
             @else
                 <div class="flex flex-col items-center justify-center py-10 text-center">
-                    <div class="flex size-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-400 ring-1 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-500 dark:ring-zinc-700">
+                    <div
+                        class="flex size-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-400 ring-1 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-500 dark:ring-zinc-700">
                         <flux:icon.arrows-right-left class="size-6" />
                     </div>
                     <p class="mt-3 text-sm font-medium text-zinc-700 dark:text-zinc-300">Belum ada pergerakan stok</p>
