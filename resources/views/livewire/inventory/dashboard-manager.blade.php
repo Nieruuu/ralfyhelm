@@ -66,7 +66,7 @@ new class extends Component {
     #[Computed]
     public function recentStockMovements()
     {
-        return StockMovement::with(['product', 'store', 'user'])
+        return StockMovement::with(['product', 'store', 'toStore', 'user'])
             ->orderBy('created_at', 'desc')
             ->limit(5)
             ->get();
@@ -78,6 +78,7 @@ new class extends Component {
             'in' => 'Masuk',
             'out' => 'Keluar',
             'adjustment' => 'Penyesuaian',
+            'transfer' => 'Transfer',
             default => $type,
         };
     }
@@ -88,12 +89,45 @@ new class extends Component {
             'in' => 'green',
             'out' => 'red',
             'adjustment' => 'yellow',
+            'transfer' => 'blue',
             default => 'zinc',
         };
     }
 }; ?>
 
 <div class="space-y-8">
+    {{-- Quick Actions --}}
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <a href="{{ route('kasir.pos') }}" wire:navigate
+            class="flex flex-col items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-4 text-center text-sm font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800">
+            <div class="flex size-9 items-center justify-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-300">
+                <flux:icon.shopping-cart class="size-5" />
+            </div>
+            <span>Kasir POS</span>
+        </a>
+        <a href="{{ route('inventory.stok-masuk') }}" wire:navigate
+            class="flex flex-col items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-4 text-center text-sm font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800">
+            <div class="flex size-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300">
+                <flux:icon.archive-box-arrow-down class="size-5" />
+            </div>
+            <span>Stok Masuk</span>
+        </a>
+        <a href="{{ route('inventory.transfer-stok') }}" wire:navigate
+            class="flex flex-col items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-4 text-center text-sm font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800">
+            <div class="flex size-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300">
+                <flux:icon.arrow-right-circle class="size-5" />
+            </div>
+            <span>Transfer Stok</span>
+        </a>
+        <a href="{{ route('inventory.produk') }}" wire:navigate
+            class="flex flex-col items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-4 text-center text-sm font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800">
+            <div class="flex size-9 items-center justify-center rounded-lg bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300">
+                <flux:icon.cube class="size-5" />
+            </div>
+            <span>Kelola Produk</span>
+        </a>
+    </div>
+
     {{-- Stats Cards --}}
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {{-- Omset Hari Ini --}}
@@ -433,13 +467,19 @@ new class extends Component {
                                     => 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/30',
                                 'adjustment'
                                     => 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30',
+                                'transfer'
+                                    => 'bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-500/10 dark:text-blue-300 dark:ring-blue-500/30',
                                 default
                                     => 'bg-zinc-100 text-zinc-700 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700',
                             };
-                            $numberColor =
-                                $movement->type === 'out'
-                                    ? 'text-rose-600 dark:text-rose-400'
-                                    : 'text-emerald-600 dark:text-emerald-400';
+                            $numberColor = match ($movement->type) {
+                                'out' => 'text-rose-600 dark:text-rose-400',
+                                'transfer' => 'text-blue-600 dark:text-blue-400',
+                                default => 'text-emerald-600 dark:text-emerald-400',
+                            };
+                            $storeInfo = $movement->type === 'transfer' && $movement->toStore
+                                ? "{$movement->store->name} → {$movement->toStore->name}"
+                                : $movement->store->name;
                         @endphp
                         <li class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                             <div class="flex min-w-0 items-center gap-3">
@@ -449,13 +489,13 @@ new class extends Component {
                                     <div class="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
                                         {{ $movement->product->name }}</div>
                                     <div class="mt-0.5 truncate text-xs text-zinc-500 dark:text-zinc-400">
-                                        {{ $movement->store->name }} · {{ $movement->user->name }}
+                                        {{ $storeInfo }} · {{ $movement->user->name }}
                                     </div>
                                 </div>
                             </div>
                             <div class="shrink-0 text-right">
                                 <div class="text-sm font-semibold tabular-nums {{ $numberColor }}">
-                                    {{ $movement->type === 'out' ? '−' : '+' }}{{ $movement->quantity }}
+                                    {{ $movement->type === 'out' ? '−' : ($movement->type === 'transfer' ? '⇄' : '+') }}{{ $movement->quantity }}
                                 </div>
                                 <div class="text-[11px] text-zinc-400 dark:text-zinc-500">
                                     {{ $movement->created_at->diffForHumans() }}</div>

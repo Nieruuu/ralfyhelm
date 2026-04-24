@@ -40,6 +40,9 @@
                     <flux:sidebar.item icon="arrows-right-left" :href="route('inventory.pergerakan-stok')" :current="request()->routeIs('inventory.pergerakan-stok')" wire:navigate>
                         Pergerakan Stok
                     </flux:sidebar.item>
+                    <flux:sidebar.item icon="arrow-right-circle" :href="route('inventory.transfer-stok')" :current="request()->routeIs('inventory.transfer-stok')" wire:navigate>
+                        Transfer Stok
+                    </flux:sidebar.item>
                 </flux:sidebar.group>
 
                 <flux:sidebar.group heading="Pengaturan" class="grid">

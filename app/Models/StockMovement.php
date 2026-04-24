@@ -13,6 +13,7 @@ class StockMovement extends Model
     protected $fillable = [
         'product_id',
         'store_id',
+        'to_store_id',
         'user_id',
         'type',
         'quantity',
@@ -28,6 +29,11 @@ class StockMovement extends Model
     public function store(): BelongsTo
     {
         return $this->belongsTo(Store::class);
+    }
+
+    public function toStore(): BelongsTo
+    {
+        return $this->belongsTo(Store::class, 'to_store_id');
     }
 
     public function user(): BelongsTo

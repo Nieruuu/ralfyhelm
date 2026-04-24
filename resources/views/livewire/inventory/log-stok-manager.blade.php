@@ -63,7 +63,7 @@ new class extends Component {
     public function movements()
     {
         return StockMovement::query()
-            ->with(['product', 'store', 'user'])
+            ->with(['product', 'store', 'toStore', 'user'])
             ->when($this->search, fn ($q) => $q->whereHas('product', function ($query) {
                 $query->where('name', 'like', "%{$this->search}%")
                     ->orWhere('sku', 'like', "%{$this->search}%");
@@ -95,6 +95,7 @@ new class extends Component {
             'in' => 'Masuk',
             'out' => 'Keluar',
             'adjustment' => 'Penyesuaian',
+            'transfer' => 'Transfer',
             default => $type,
         };
     }
@@ -105,6 +106,7 @@ new class extends Component {
             'in' => 'green',
             'out' => 'red',
             'adjustment' => 'yellow',
+            'transfer' => 'blue',
             default => 'zinc',
         };
     }
@@ -114,7 +116,8 @@ new class extends Component {
         return match ($type) {
             'in' => 'arrow-down',
             'out' => 'arrow-up',
-            'adjustment' => 'arrow-up',
+            'adjustment' => 'arrows-up-down',
+            'transfer' => 'arrow-right-circle',
             default => 'minus',
         };
     }
@@ -141,6 +144,7 @@ new class extends Component {
                         <option value="in">Masuk</option>
                         <option value="out">Keluar</option>
                         <option value="adjustment">Penyesuaian</option>
+                        <option value="transfer">Transfer</option>
                     </flux:select>
                 </div>
 
@@ -263,12 +267,22 @@ new class extends Component {
                         </flux:table.cell>
                         
                         {{-- Cabang --}}
-                        <flux:table.cell>{{ $movement->store->name }}</flux:table.cell>
-                        
+                        <flux:table.cell>
+                            @if ($movement->type === 'transfer' && $movement->toStore)
+                                <div class="flex items-center gap-1 text-sm">
+                                    <span>{{ $movement->store->name }}</span>
+                                    <flux:icon.arrow-right class="size-3 text-blue-500 shrink-0" />
+                                    <span>{{ $movement->toStore->name }}</span>
+                                </div>
+                            @else
+                                {{ $movement->store->name }}
+                            @endif
+                        </flux:table.cell>
+
                         {{-- Quantity --}}
                         <flux:table.cell>
-                            <span class="font-mono font-medium {{ in_array($movement->type, ['out', 'adjustment'], true) ? 'text-red-600' : 'text-green-600' }}">
-                                {{ in_array($movement->type, ['out', 'adjustment'], true) ? '-' : '+' }}{{ $movement->quantity }}
+                            <span class="font-mono font-medium {{ $movement->type === 'out' ? 'text-red-600' : ($movement->type === 'transfer' ? 'text-blue-600' : 'text-green-600') }}">
+                                {{ $movement->type === 'out' ? '-' : ($movement->type === 'transfer' ? '⇄' : '+') }}{{ $movement->quantity }}
                             </span>
                         </flux:table.cell>
                         
@@ -337,12 +351,20 @@ new class extends Component {
                 <div class="grid grid-cols-2 gap-3 text-sm mb-3">
                     <div>
                         <div class="text-xs text-zinc-400">Cabang</div>
-                        <div class="font-medium">{{ $movement->store->name }}</div>
+                        @if ($movement->type === 'transfer' && $movement->toStore)
+                            <div class="font-medium text-sm">
+                                {{ $movement->store->name }}
+                                <flux:icon.arrow-right class="inline size-3 text-blue-500" />
+                                {{ $movement->toStore->name }}
+                            </div>
+                        @else
+                            <div class="font-medium">{{ $movement->store->name }}</div>
+                        @endif
                     </div>
                     <div>
                         <div class="text-xs text-zinc-400">Jumlah</div>
-                        <span class="font-mono font-semibold {{ in_array($movement->type, ['out', 'adjustment'], true) ? 'text-red-600' : 'text-green-600' }}">
-                            {{ in_array($movement->type, ['out', 'adjustment'], true) ? '-' : '+' }}{{ $movement->quantity }}
+                        <span class="font-mono font-semibold {{ $movement->type === 'out' ? 'text-red-600' : ($movement->type === 'transfer' ? 'text-blue-600' : 'text-green-600') }}">
+                            {{ $movement->type === 'out' ? '-' : ($movement->type === 'transfer' ? '⇄' : '+') }}{{ $movement->quantity }}
                         </span>
                     </div>
                     <div>
