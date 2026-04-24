@@ -22,7 +22,7 @@ class UserSeeder extends Seeder
         }
 
         $users = [
-            ['admin@raflyhelm.com',  'Admin Rafly Helm',    $store1->id, 'admin'],
+            ['raflyhelm09@gmail.com', 'Owner Rafly Helm',    $store1->id, 'owner'],
             ['kasir1@raflyhelm.com', 'Kasir Cabang Utama',  $store1->id, 'kasir'],
             ['kasir2@raflyhelm.com', 'Kasir Cabang 2',      $store2->id, 'kasir'],
         ];

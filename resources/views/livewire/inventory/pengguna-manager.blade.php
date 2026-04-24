@@ -373,7 +373,7 @@ new class extends Component {
     </div>
 
     {{-- Create/Edit Modal --}}
-    <flux:modal name="pengguna-form" class="max-w-xl">
+    <flux:modal name="pengguna-form" class="max-w-xl" wire:key="pengguna-form-{{ $editingId ?? 'create' }}">
         <form wire:submit="save" class="space-y-6">
             <div>
                 <flux:heading size="lg">{{ $editingId ? 'Edit Pengguna' : 'Tambah Pengguna' }}</flux:heading>
