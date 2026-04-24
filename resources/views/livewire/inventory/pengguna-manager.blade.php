@@ -70,6 +70,7 @@ new class extends Component {
     {
         $this->resetForm();
         $this->role = 'kasir';
+        $this->dispatch('modal-show', name: 'pengguna-form');
     }
 
     public function edit(int $id): void
@@ -83,6 +84,7 @@ new class extends Component {
         $this->password_confirmation = '';
         $this->role = $user->getRoleNames()->first() ?? 'kasir';
         $this->store_id = $user->store_id;
+        $this->dispatch('modal-show', name: 'pengguna-form');
     }
 
     public function save(): void
@@ -265,7 +267,7 @@ new class extends Component {
         </div>
 
         {{-- Add Button --}}
-        <flux:button variant="primary" x-on:click="$wire.create().then(() => $dispatch('modal-show', { name: 'pengguna-form' }))">
+        <flux:button variant="primary" wire:click="create">
             <div class="flex items-center gap-2">
                 <flux:icon.plus class="size-4" />
                 <span>Tambah Pengguna</span>
@@ -336,7 +338,7 @@ new class extends Component {
                                 <flux:button
                                     variant="ghost"
                                     size="sm"
-                                    x-on:click="$wire.edit({{ $user->id }}).then(() => $dispatch('modal-show', { name: 'pengguna-form' }))"
+                                    wire:click="edit({{ $user->id }})"
                                 >
                                     <flux:icon.pencil class="size-4" />
                                 </flux:button>

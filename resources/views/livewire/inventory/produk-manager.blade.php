@@ -195,12 +195,13 @@ new class extends Component {
     {
         $this->resetForm();
         $this->sku = $this->generateSku();
+        $this->dispatch('modal-show', name: 'produk-form');
     }
 
     public function edit(int $id): void
     {
         $product = Product::with('productStocks')->findOrFail($id);
-        
+
         $this->editingId = $product->id;
         $this->name = $product->name;
         $this->category_id = $product->category_id;
@@ -210,6 +211,7 @@ new class extends Component {
         $this->description = $product->description ?? '';
         $this->existingImage = $product->image;
         $this->removeExistingImage = false;
+        $this->dispatch('modal-show', name: 'produk-form');
     }
 
     public function removeImage(): void
@@ -394,7 +396,7 @@ new class extends Component {
         
         {{-- Add Button --}}
         @if ($filterStatus !== 'deleted')
-            <flux:button variant="primary" x-on:click="$wire.create().then(() => $dispatch('modal-show', { name: 'produk-form' }))">
+            <flux:button variant="primary" wire:click="create">
                 <div class="flex items-center gap-2">
                     <flux:icon.plus class="size-4" />
                     <span>Tambah Produk</span>
@@ -492,7 +494,7 @@ new class extends Component {
                                     <flux:button
                                         variant="ghost"
                                         size="sm"
-                                        x-on:click="$wire.edit({{ $product->id }}).then(() => $dispatch('modal-show', { name: 'produk-form' }))"
+                                        wire:click="edit({{ $product->id }})"
                                     >
                                         <flux:icon.pencil class="size-4" />
                                     </flux:button>
@@ -600,7 +602,7 @@ new class extends Component {
                         <flux:button
                             variant="ghost"
                             size="sm"
-                            x-on:click="$wire.edit({{ $product->id }}).then(() => $dispatch('modal-show', { name: 'produk-form' }))"
+                            wire:click="edit({{ $product->id }})"
                         >
                             <flux:icon.pencil class="size-4" />
                             Edit
