@@ -336,7 +336,7 @@ new class extends Component {
                                 <flux:button
                                     variant="ghost"
                                     size="sm"
-                                    x-on:click="$dispatch('modal-show', { name: 'pengguna-form' }); $wire.edit({{ $user->id }})"
+                                    x-on:click="$wire.edit({{ $user->id }}).then(() => $dispatch('modal-show', { name: 'pengguna-form' }))"
                                 >
                                     <flux:icon.pencil class="size-4" />
                                 </flux:button>
@@ -373,7 +373,7 @@ new class extends Component {
     </div>
 
     {{-- Create/Edit Modal --}}
-    <flux:modal name="pengguna-form" class="max-w-xl" wire:key="pengguna-form-{{ $editingId ?? 'create' }}">
+    <flux:modal name="pengguna-form" class="max-w-xl">
         <form wire:submit="save" class="space-y-6">
             <div>
                 <flux:heading size="lg">{{ $editingId ? 'Edit Pengguna' : 'Tambah Pengguna' }}</flux:heading>
