@@ -96,38 +96,6 @@ new class extends Component {
 }; ?>
 
 <div class="space-y-8">
-    {{-- Quick Actions --}}
-    <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <a href="{{ route('kasir.pos') }}" wire:navigate
-            class="flex flex-col items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-4 text-center text-sm font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800">
-            <div class="flex size-9 items-center justify-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-300">
-                <flux:icon.shopping-cart class="size-5" />
-            </div>
-            <span>Kasir POS</span>
-        </a>
-        <a href="{{ route('inventory.stok-masuk') }}" wire:navigate
-            class="flex flex-col items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-4 text-center text-sm font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800">
-            <div class="flex size-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300">
-                <flux:icon.archive-box-arrow-down class="size-5" />
-            </div>
-            <span>Stok Masuk</span>
-        </a>
-        <a href="{{ route('inventory.transfer-stok') }}" wire:navigate
-            class="flex flex-col items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-4 text-center text-sm font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800">
-            <div class="flex size-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300">
-                <flux:icon.arrow-right-circle class="size-5" />
-            </div>
-            <span>Transfer Stok</span>
-        </a>
-        <a href="{{ route('inventory.produk') }}" wire:navigate
-            class="flex flex-col items-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-4 text-center text-sm font-medium text-zinc-700 transition-colors hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800">
-            <div class="flex size-9 items-center justify-center rounded-lg bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300">
-                <flux:icon.cube class="size-5" />
-            </div>
-            <span>Kelola Produk</span>
-        </a>
-    </div>
-
     {{-- Stats Cards --}}
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {{-- Omset Hari Ini --}}
@@ -477,9 +445,10 @@ new class extends Component {
                                 'transfer' => 'text-blue-600 dark:text-blue-400',
                                 default => 'text-emerald-600 dark:text-emerald-400',
                             };
-                            $storeInfo = $movement->type === 'transfer' && $movement->toStore
-                                ? "{$movement->store->name} → {$movement->toStore->name}"
-                                : $movement->store->name;
+                            $storeInfo =
+                                $movement->type === 'transfer' && $movement->toStore
+                                    ? "{$movement->store->name} → {$movement->toStore->name}"
+                                    : $movement->store->name;
                         @endphp
                         <li class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                             <div class="flex min-w-0 items-center gap-3">
