@@ -23,6 +23,21 @@ class FortifyServiceProvider extends ServiceProvider
             \Laravel\Fortify\Contracts\RedirectsIfTwoFactorAuthenticatable::class,
             RedirectIfTwoFactorAuthenticatable::class
         );
+
+        $this->app->singleton(\Laravel\Fortify\Contracts\LoginResponse::class, function () {
+            return new class implements \Laravel\Fortify\Contracts\LoginResponse {
+                public function toResponse($request)
+                {
+                    $user = $request->user();
+
+                    if (is_null($user?->two_factor_confirmed_at)) {
+                        return redirect()->route('two-factor.required');
+                    }
+
+                    return redirect()->intended('/dashboard');
+                }
+            };
+        });
     }
 
     /**

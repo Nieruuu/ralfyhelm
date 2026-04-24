@@ -17,7 +17,7 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, TwoFactorAuthenticatable, HasRoles;
 
-    protected $fillable = ['name', 'email', 'password', 'store_id'];
+    protected $fillable = ['name', 'email', 'password', 'store_id', 'email_verified_at'];
 
     protected $hidden = [
         'password',
