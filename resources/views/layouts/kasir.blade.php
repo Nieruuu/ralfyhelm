@@ -27,6 +27,15 @@
                    ])>
                     <flux:icon.clock class="size-4" />
                 </a>
+                <a href="{{ route('kasir.transfer-stok') }}" wire:navigate
+                   aria-label="Transfer Stok"
+                   @class([
+                       'flex size-8 items-center justify-center rounded-md transition-colors',
+                       'bg-white text-blue-600 shadow-sm dark:bg-zinc-900 dark:text-blue-400' => request()->routeIs('kasir.transfer-stok'),
+                       'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100' => ! request()->routeIs('kasir.transfer-stok'),
+                   ])>
+                    <flux:icon.arrow-right-circle class="size-4" />
+                </a>
             </div>
 
             <flux:brand name="Rafly Helm — Kasir" href="{{ route('kasir.pos') }}" wire:navigate>
@@ -41,6 +50,9 @@
                 </flux:navbar.item>
                 <flux:navbar.item icon="clock" :href="route('kasir.riwayat')" :current="request()->routeIs('kasir.riwayat')" wire:navigate>
                     Riwayat
+                </flux:navbar.item>
+                <flux:navbar.item icon="arrow-right-circle" :href="route('kasir.transfer-stok')" :current="request()->routeIs('kasir.transfer-stok')" wire:navigate>
+                    Transfer Stok
                 </flux:navbar.item>
             </flux:navbar>
 
@@ -149,6 +161,9 @@
                     </flux:sidebar.item>
                     <flux:sidebar.item icon="clock" :href="route('kasir.riwayat')" :current="request()->routeIs('kasir.riwayat')" wire:navigate>
                         Riwayat
+                    </flux:sidebar.item>
+                    <flux:sidebar.item icon="arrow-right-circle" :href="route('kasir.transfer-stok')" :current="request()->routeIs('kasir.transfer-stok')" wire:navigate>
+                        Transfer Stok
                     </flux:sidebar.item>
                 </flux:sidebar.group>
             </flux:sidebar.nav>

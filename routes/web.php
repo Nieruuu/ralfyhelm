@@ -59,6 +59,13 @@ Route::middleware(['auth', 'verified', '2fa.enrolled'])->group(function () {
             }
             return view('pages.kasir.riwayat');
         })->name('riwayat');
+
+        Route::get('/transfer-stok', function () {
+            if (!Auth::user()->hasAnyRole(['kasir', 'admin', 'owner'])) {
+                abort(403, 'Unauthorized');
+            }
+            return view('pages.kasir.transfer-stok');
+        })->name('transfer-stok');
     });
 
     // Admin Routes (admin, owner only)
