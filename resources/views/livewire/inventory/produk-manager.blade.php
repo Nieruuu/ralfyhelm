@@ -394,7 +394,7 @@ new class extends Component {
         
         {{-- Add Button --}}
         @if ($filterStatus !== 'deleted')
-            <flux:button variant="primary" x-on:click="$dispatch('modal-show', { name: 'produk-form' }); $wire.create()">
+            <flux:button variant="primary" x-on:click="$wire.create().then(() => $dispatch('modal-show', { name: 'produk-form' }))">
                 <div class="flex items-center gap-2">
                     <flux:icon.plus class="size-4" />
                     <span>Tambah Produk</span>
@@ -489,10 +489,10 @@ new class extends Component {
                                     </flux:button>
                                 @else
                                     {{-- Active product actions --}}
-                                    <flux:button 
-                                        variant="ghost" 
+                                    <flux:button
+                                        variant="ghost"
                                         size="sm"
-                                        x-on:click="$dispatch('modal-show', { name: 'produk-form' }); $wire.edit({{ $product->id }})"
+                                        x-on:click="$wire.edit({{ $product->id }}).then(() => $dispatch('modal-show', { name: 'produk-form' }))"
                                     >
                                         <flux:icon.pencil class="size-4" />
                                     </flux:button>
@@ -597,10 +597,10 @@ new class extends Component {
                             Hapus
                         </flux:button>
                     @else
-                        <flux:button 
-                            variant="ghost" 
+                        <flux:button
+                            variant="ghost"
                             size="sm"
-                            x-on:click="$dispatch('modal-show', { name: 'produk-form' }); $wire.edit({{ $product->id }})"
+                            x-on:click="$wire.edit({{ $product->id }}).then(() => $dispatch('modal-show', { name: 'produk-form' }))"
                         >
                             <flux:icon.pencil class="size-4" />
                             Edit

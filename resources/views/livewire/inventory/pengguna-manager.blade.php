@@ -265,7 +265,7 @@ new class extends Component {
         </div>
 
         {{-- Add Button --}}
-        <flux:button variant="primary" x-on:click="$dispatch('modal-show', { name: 'pengguna-form' }); $wire.create()">
+        <flux:button variant="primary" x-on:click="$wire.create().then(() => $dispatch('modal-show', { name: 'pengguna-form' }))">
             <div class="flex items-center gap-2">
                 <flux:icon.plus class="size-4" />
                 <span>Tambah Pengguna</span>
