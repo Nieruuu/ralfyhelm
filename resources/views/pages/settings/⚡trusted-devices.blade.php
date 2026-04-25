@@ -101,6 +101,7 @@ new #[Title('Perangkat Terpercaya')] class extends Component {
     <x-pages::settings.layout
         heading="Perangkat Terpercaya"
         subheading="Device yang tidak perlu OTP saat login"
+        :wide="true"
     >
         <div class="mt-6 space-y-4">
             @if ($devices->count() > 1)
@@ -132,18 +133,20 @@ new #[Title('Perangkat Terpercaya')] class extends Component {
                             @foreach ($devices as $device)
                                 <tr class="transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
                                     <td class="px-4 py-3">
-                                        <div class="flex flex-wrap items-center gap-2">
-                                            <div class="min-w-0">
-                                                <p class="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                                                    {{ $this->parseUserAgent($device->user_agent ?? '') }}
-                                                </p>
-                                                <p class="mt-0.5 max-w-xs truncate font-mono text-[11px] text-zinc-400">
+                                        <div class="flex items-center gap-2">
+                                            <div class="min-w-0 flex-1">
+                                                <div class="flex items-center gap-2">
+                                                    <span class="text-sm font-medium text-zinc-900 dark:text-zinc-100 whitespace-nowrap">
+                                                        {{ $this->parseUserAgent($device->user_agent ?? '') }}
+                                                    </span>
+                                                    @if ($device->id === $currentDeviceId)
+                                                        <flux:badge size="sm" color="green">Perangkat ini</flux:badge>
+                                                    @endif
+                                                </div>
+                                                <p class="mt-0.5 max-w-sm truncate font-mono text-[11px] text-zinc-400">
                                                     {{ $device->user_agent ?? 'Unknown' }}
                                                 </p>
                                             </div>
-                                            @if ($device->id === $currentDeviceId)
-                                                <flux:badge size="sm" color="green">Perangkat ini</flux:badge>
-                                            @endif
                                         </div>
                                     </td>
                                     <td class="px-4 py-3 font-mono text-xs text-zinc-600 dark:text-zinc-400">
