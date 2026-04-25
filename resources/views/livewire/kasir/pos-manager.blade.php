@@ -19,6 +19,9 @@ new class extends Component {
     // Cart (server-side)
     public array $cart = [];
 
+    // Product confirmation preview
+    public array $previewProduct = [];
+
     // Service item form
     public string $serviceNote = '';
     public ?float $serviceFee = null;
@@ -114,6 +117,27 @@ new class extends Component {
     public function stores()
     {
         return Store::orderBy('name')->get();
+    }
+
+    public function selectProduct(int $productId): void
+    {
+        $product = Product::with(['productStocks' => function ($q) {
+            $q->where('store_id', $this->selectedStoreId);
+        }])->findOrFail($productId);
+
+        $stock = $product->productStocks->first()?->quantity ?? 0;
+
+        $this->previewProduct = [
+            'id'    => $product->id,
+            'name'  => $product->name,
+            'sku'   => $product->sku,
+            'price' => $product->price,
+            'image' => $product->image,
+            'stock' => $stock,
+        ];
+
+        $this->search = '';
+        $this->dispatch('modal-show', name: 'konfirmasi-produk');
     }
 
     public function addToCart(int $productId): void
@@ -478,7 +502,7 @@ new class extends Component {
                                         @php $stock = $product->productStocks->first()?->quantity ?? 0; @endphp
                                         <button
                                             type="button"
-                                            wire:click="addToCart({{ $product->id }})"
+                                            wire:click="selectProduct({{ $product->id }})"
                                             class="group flex w-full items-center gap-3 border-b border-zinc-100 px-4 py-3 text-left transition-colors last:border-0 hover:bg-brand-50/60 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-brand-500/10"
                                             @disabled($stock <= 0)
                                         >
@@ -870,6 +894,70 @@ new class extends Component {
             </div>
         </div>
     </div>
+
+    {{-- Modal Konfirmasi Produk --}}
+    <flux:modal name="konfirmasi-produk" class="max-w-sm">
+        @if (!empty($previewProduct))
+            <div class="space-y-5">
+                {{-- Product image --}}
+                <div class="overflow-hidden rounded-xl bg-zinc-100 ring-1 ring-zinc-200 dark:bg-zinc-800 dark:ring-zinc-700">
+                    @if (!empty($previewProduct['image']))
+                        <img
+                            src="{{ Storage::url($previewProduct['image']) }}"
+                            alt="{{ $previewProduct['name'] }}"
+                            class="h-60 w-full object-cover"
+                        >
+                    @else
+                        <div class="flex h-60 w-full flex-col items-center justify-center gap-2">
+                            <flux:icon.photo class="size-16 text-zinc-300 dark:text-zinc-600" />
+                            <span class="text-xs text-zinc-400 dark:text-zinc-500">Tidak ada foto produk</span>
+                        </div>
+                    @endif
+                </div>
+
+                {{-- Product info --}}
+                <div class="space-y-2 text-center">
+                    <h3 class="text-lg font-semibold leading-tight text-zinc-900 dark:text-zinc-50">
+                        {{ $previewProduct['name'] }}
+                    </h3>
+                    <p class="font-mono text-xs text-zinc-500">{{ $previewProduct['sku'] }}</p>
+                    <p class="text-2xl font-bold tabular-nums text-brand-600 dark:text-brand-400">
+                        Rp {{ number_format($previewProduct['price'], 0, ',', '.') }}
+                    </p>
+                    <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold
+                        {{ $previewProduct['stock'] <= 0
+                            ? 'bg-rose-50 text-rose-600 ring-1 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:ring-rose-500/30'
+                            : ($previewProduct['stock'] <= 5
+                                ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-500/30'
+                                : 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/30') }}">
+                        <span class="size-1.5 rounded-full {{ $previewProduct['stock'] <= 0 ? 'bg-rose-500' : ($previewProduct['stock'] <= 5 ? 'bg-amber-500' : 'bg-emerald-500') }}"></span>
+                        @if ($previewProduct['stock'] <= 0)
+                            Stok Habis
+                        @else
+                            Stok: {{ $previewProduct['stock'] }} unit
+                        @endif
+                    </span>
+                </div>
+
+                {{-- Action buttons --}}
+                <div class="flex gap-2">
+                    <flux:modal.close class="flex-1">
+                        <flux:button variant="outline" class="w-full">Batal</flux:button>
+                    </flux:modal.close>
+                    <flux:button
+                        type="button"
+                        variant="primary"
+                        class="flex-1"
+                        :disabled="$previewProduct['stock'] <= 0"
+                        x-on:click="$dispatch('modal-close', { name: 'konfirmasi-produk' }); $wire.addToCart({{ $previewProduct['id'] ?? 0 }})"
+                    >
+                        <flux:icon.shopping-cart class="size-4" />
+                        Tambah ke Keranjang
+                    </flux:button>
+                </div>
+            </div>
+        @endif
+    </flux:modal>
 
     {{-- Modal Tambah Jasa --}}
     <flux:modal name="tambah-jasa" class="max-w-md">
