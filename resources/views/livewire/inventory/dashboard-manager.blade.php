@@ -370,8 +370,16 @@ new class extends Component {
                                     => 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30',
                                 'qris'
                                     => 'bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-500/10 dark:text-violet-300 dark:ring-violet-500/30',
+                                'edc'
+                                    => 'bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-500/10 dark:text-blue-300 dark:ring-blue-500/30',
                                 default
                                     => 'bg-zinc-100 text-zinc-700 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700',
+                            };
+                            $methodLabel = match ($transaction->payment_method) {
+                                'cash'  => 'Tunai',
+                                'qris'  => 'QRIS',
+                                'edc'   => 'Kartu',
+                                default => strtoupper($transaction->payment_method),
                             };
                         @endphp
                         <li class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
@@ -393,7 +401,7 @@ new class extends Component {
                                     Rp {{ number_format($transaction->grand_total, 0, ',', '.') }}
                                 </div>
                                 <span
-                                    class="rh-chip mt-1 {{ $methodStyles }}">{{ strtoupper($transaction->payment_method) }}</span>
+                                    class="rh-chip mt-1 {{ $methodStyles }}">{{ $methodLabel }}</span>
                             </div>
                         </li>
                     @endforeach
