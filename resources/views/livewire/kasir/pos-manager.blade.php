@@ -242,11 +242,10 @@ new class extends Component {
         switch ($field) {
             case 'quantity':
                 $qty = max(1, intval($value));
-                if (!$isService && $qty > $this->cart[$index]['available_stock']) {
-                    Flux::toast(variant: 'warning', text: 'Stok tidak mencukupi!');
-                    $qty = $this->cart[$index]['available_stock'];
-                }
                 $this->cart[$index]['quantity'] = $qty;
+                if (!$isService && $qty > $this->cart[$index]['available_stock']) {
+                    Flux::toast(variant: 'warning', text: "Jumlah melebihi stok tersedia ({$this->cart[$index]['available_stock']} unit). Kurangi sebelum checkout.");
+                }
                 break;
 
             case 'price':
@@ -324,6 +323,14 @@ new class extends Component {
         if (empty($this->cart)) {
             Flux::toast(variant: 'danger', text: 'Keranjang masih kosong!');
             return;
+        }
+
+        foreach ($this->cart as $item) {
+            if (!empty($item['is_service'])) continue;
+            if (($item['quantity'] ?? 0) > ($item['available_stock'] ?? 0)) {
+                Flux::toast(variant: 'danger', text: "Jumlah \"{$item['name']}\" ({$item['quantity']}) melebihi stok tersedia ({$item['available_stock']} unit). Kurangi jumlah terlebih dahulu.");
+                return;
+            }
         }
 
         if (!$this->selectedStoreId) {
@@ -445,9 +452,21 @@ new class extends Component {
 
     public function getItemSubtotal($item): float
     {
-        return ($item['price'] * $item['quantity']) 
-            - ($item['discount_amount'] * $item['quantity']) 
+        return ($item['price'] * $item['quantity'])
+            - ($item['discount_amount'] * $item['quantity'])
             + ($item['service_fee'] * $item['quantity']);
+    }
+
+    #[Computed]
+    public function hasInvalidQuantity(): bool
+    {
+        foreach ($this->cart as $item) {
+            if (!empty($item['is_service'])) continue;
+            if (($item['quantity'] ?? 0) > ($item['available_stock'] ?? 0)) {
+                return true;
+            }
+        }
+        return false;
     }
 }; ?>
 
@@ -686,16 +705,19 @@ new class extends Component {
                                         </div>
 
                                         {{-- Editable Fields --}}
+                                        @php $qtyOverStock = $item['quantity'] > ($item['available_stock'] ?? 0); @endphp
                                         <div class="grid grid-cols-4 gap-2 text-xs">
                                             <div>
-                                                <label class="mb-1 block text-[10px] font-medium uppercase tracking-wide text-zinc-500">Qty</label>
+                                                <label class="mb-1 block text-[10px] font-medium uppercase tracking-wide {{ $qtyOverStock ? 'text-rose-500' : 'text-zinc-500' }}">Jumlah</label>
                                                 <input
                                                     type="number"
                                                     min="1"
-                                                    max="{{ $item['available_stock'] }}"
                                                     value="{{ $item['quantity'] }}"
                                                     wire:change="updateCartItem({{ $index }}, 'quantity', $event.target.value)"
-                                                    class="h-9 w-full rounded-lg border border-zinc-200 bg-white px-2 text-center text-sm font-medium text-zinc-900 tabular-nums transition-colors focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                                                    class="h-9 w-full rounded-lg border bg-white px-2 text-center text-sm font-medium tabular-nums text-zinc-900 transition-colors focus:outline-none focus:ring-2 dark:bg-zinc-800 dark:text-zinc-100
+                                                        {{ $qtyOverStock
+                                                            ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500/20 dark:border-rose-500'
+                                                            : 'border-zinc-200 focus:border-brand-400 focus:ring-brand-500/20 dark:border-zinc-700' }}"
                                                 >
                                             </div>
                                             <div>
@@ -709,7 +731,7 @@ new class extends Component {
                                                 >
                                             </div>
                                             <div>
-                                                <label class="mb-1 block text-[10px] font-medium uppercase tracking-wide text-zinc-500">Diskon</label>
+                                                <label class="mb-1 block text-[10px] font-medium uppercase tracking-wide text-zinc-500">Diskon/pcs</label>
                                                 <input
                                                     type="number"
                                                     min="0"
@@ -720,7 +742,7 @@ new class extends Component {
                                                 >
                                             </div>
                                             <div>
-                                                <label class="mb-1 block text-[10px] font-medium uppercase tracking-wide text-zinc-500">Jasa</label>
+                                                <label class="mb-1 block text-[10px] font-medium uppercase tracking-wide text-zinc-500">Biaya Jasa</label>
                                                 <input
                                                     type="number"
                                                     min="0"
@@ -730,6 +752,16 @@ new class extends Component {
                                                     placeholder="0"
                                                 >
                                             </div>
+
+                                            {{-- Peringatan qty melebihi stok --}}
+                                            @if ($qtyOverStock)
+                                                <div class="col-span-4 flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 dark:border-rose-500/30 dark:bg-rose-500/10">
+                                                    <flux:icon.exclamation-circle class="size-3.5 shrink-0 text-rose-500" />
+                                                    <span class="text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                                                        Jumlah melebihi stok tersedia ({{ $item['available_stock'] }} unit). Kurangi sebelum checkout.
+                                                    </span>
+                                                </div>
+                                            @endif
                                         </div>
 
                                         {{-- Subtotal --}}
@@ -872,13 +904,23 @@ new class extends Component {
                         </div>
                     @endif
 
+                    {{-- Peringatan qty tidak valid --}}
+                    @if ($this->hasInvalidQuantity)
+                        <div class="mb-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 dark:border-rose-500/30 dark:bg-rose-500/10">
+                            <flux:icon.exclamation-triangle class="mt-0.5 size-4 shrink-0 text-rose-500" />
+                            <p class="text-xs text-rose-700 dark:text-rose-400">
+                                Terdapat produk dengan jumlah melebihi stok. Kurangi jumlah di keranjang sebelum checkout.
+                            </p>
+                        </div>
+                    @endif
+
                     {{-- Process Button --}}
                     <button
                         type="button"
                         wire:click="processTransaction"
                         wire:loading.attr="disabled"
                         wire:target="processTransaction"
-                        @disabled(empty($cart) || ($paymentMethod === 'cash' && ($paidAmount === null || $paidAmount < $grandTotal)))
+                        @disabled(empty($cart) || $this->hasInvalidQuantity || ($paymentMethod === 'cash' && ($paidAmount === null || $paidAmount < $grandTotal)))
                         class="group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-brand-600 px-4 py-3.5 text-sm font-semibold text-white shadow-lg shadow-brand-600/20 transition-all duration-200 hover:bg-brand-700 hover:shadow-xl hover:shadow-brand-600/30 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-zinc-300 disabled:text-zinc-500 disabled:shadow-none dark:bg-brand-500 dark:shadow-brand-500/20 dark:hover:bg-brand-400 dark:disabled:bg-zinc-800 dark:disabled:text-zinc-600"
                     >
                         <span wire:loading.remove wire:target="processTransaction" class="flex items-center gap-2">
