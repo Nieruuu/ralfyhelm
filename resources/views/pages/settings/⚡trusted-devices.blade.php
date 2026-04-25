@@ -59,6 +59,38 @@ new #[Title('Perangkat Terpercaya')] class extends Component {
 
         Flux::toast(variant: 'success', text: 'Semua perangkat lain berhasil dicabut.');
     }
+
+    public function parseUserAgent(string $ua): string
+    {
+        $browser = 'Browser';
+        $os = '';
+
+        if (str_contains($ua, 'Edg/') || str_contains($ua, 'Edge/')) {
+            $browser = 'Edge';
+        } elseif (str_contains($ua, 'Chrome/')) {
+            $browser = 'Chrome';
+        } elseif (str_contains($ua, 'Firefox/')) {
+            $browser = 'Firefox';
+        } elseif (str_contains($ua, 'Safari/') && str_contains($ua, 'Version/')) {
+            $browser = 'Safari';
+        }
+
+        if (str_contains($ua, 'iPhone')) {
+            $os = 'iPhone';
+        } elseif (str_contains($ua, 'iPad')) {
+            $os = 'iPad';
+        } elseif (str_contains($ua, 'Android')) {
+            $os = 'Android';
+        } elseif (str_contains($ua, 'Windows')) {
+            $os = 'Windows';
+        } elseif (str_contains($ua, 'Macintosh')) {
+            $os = 'macOS';
+        } elseif (str_contains($ua, 'Linux')) {
+            $os = 'Linux';
+        }
+
+        return $os ? "{$browser} · {$os}" : $browser;
+    }
 }; ?>
 
 <section class="w-full">
@@ -70,65 +102,123 @@ new #[Title('Perangkat Terpercaya')] class extends Component {
         heading="Perangkat Terpercaya"
         subheading="Device yang tidak perlu OTP saat login"
     >
-        <div class="mt-6 space-y-6">
+        <div class="mt-6 space-y-4">
             @if ($devices->count() > 1)
                 <div class="flex justify-end">
-                    <flux:button
-                        variant="danger"
-                        wire:click="confirmRevokeAll"
-                    >
+                    <flux:button variant="danger" wire:click="confirmRevokeAll">
                         Logout dari semua perangkat lain
                     </flux:button>
                 </div>
             @endif
 
-            <flux:table>
-                <flux:table.columns>
-                    <flux:table.column>Perangkat</flux:table.column>
-                    <flux:table.column>IP Address</flux:table.column>
-                    <flux:table.column>Terakhir Digunakan</flux:table.column>
-                    <flux:table.column class="w-24">Aksi</flux:table.column>
-                </flux:table.columns>
+            @if ($devices->isEmpty())
+                <div class="rounded-xl border border-zinc-200 bg-white py-12 text-center dark:border-zinc-700 dark:bg-zinc-900">
+                    <flux:icon.device-phone-mobile class="mx-auto mb-3 size-10 text-zinc-300 dark:text-zinc-600" />
+                    <p class="text-sm font-medium text-zinc-500">Belum ada perangkat terpercaya.</p>
+                </div>
+            @else
+                {{-- Desktop Table --}}
+                <div class="hidden overflow-hidden rounded-xl border border-zinc-200 sm:block dark:border-zinc-700">
+                    <table class="w-full text-sm">
+                        <thead class="border-b border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800/60">
+                            <tr>
+                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-500">Perangkat</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-500">IP Address</th>
+                                <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-500">Terakhir Digunakan</th>
+                                <th class="w-28 px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-zinc-500">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-zinc-100 bg-white dark:divide-zinc-800 dark:bg-zinc-900">
+                            @foreach ($devices as $device)
+                                <tr class="transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
+                                    <td class="px-4 py-3">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <div class="min-w-0">
+                                                <p class="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                                                    {{ $this->parseUserAgent($device->user_agent ?? '') }}
+                                                </p>
+                                                <p class="mt-0.5 max-w-xs truncate font-mono text-[11px] text-zinc-400">
+                                                    {{ $device->user_agent ?? 'Unknown' }}
+                                                </p>
+                                            </div>
+                                            @if ($device->id === $currentDeviceId)
+                                                <flux:badge size="sm" color="green">Perangkat ini</flux:badge>
+                                            @endif
+                                        </div>
+                                    </td>
+                                    <td class="px-4 py-3 font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                                        {{ $device->ip_address ?? '-' }}
+                                    </td>
+                                    <td class="px-4 py-3 text-xs text-zinc-500">
+                                        {{ $device->last_used_at?->diffForHumans() ?? '-' }}
+                                    </td>
+                                    <td class="px-4 py-3 text-right">
+                                        @if ($device->id !== $currentDeviceId)
+                                            <flux:button
+                                                variant="ghost"
+                                                size="sm"
+                                                class="text-red-500 hover:text-red-700"
+                                                x-on:click="$dispatch('modal-show', { name: 'confirm-revoke' }); $wire.confirmRevoke({{ $device->id }})"
+                                            >
+                                                Cabut
+                                            </flux:button>
+                                        @else
+                                            <span class="text-sm text-zinc-400">—</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
 
-                <flux:table.rows>
-                    @forelse ($devices as $device)
-                        <flux:table.row :key="$device->id">
-                            <flux:table.cell>
-                                <div class="flex items-center gap-2">
-                                    <span>{{ $device->user_agent ?? 'Unknown' }}</span>
-                                    @if ($device->id === $currentDeviceId)
-                                        <flux:badge size="sm" color="green">Perangkat ini</flux:badge>
-                                    @endif
+                {{-- Mobile Cards --}}
+                <div class="space-y-3 sm:hidden">
+                    @foreach ($devices as $device)
+                        <div class="rounded-xl border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900
+                            {{ $device->id === $currentDeviceId ? 'ring-1 ring-blue-200 dark:ring-blue-500/30' : '' }}">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="min-w-0 flex-1">
+                                    <p class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                                        {{ $this->parseUserAgent($device->user_agent ?? '') }}
+                                    </p>
+                                    <p class="mt-0.5 truncate font-mono text-[11px] text-zinc-400">
+                                        {{ $device->user_agent ?? 'Unknown' }}
+                                    </p>
                                 </div>
-                            </flux:table.cell>
-                            <flux:table.cell>{{ $device->ip_address ?? '-' }}</flux:table.cell>
-                            <flux:table.cell>
-                                {{ $device->last_used_at?->diffForHumans() ?? '-' }}
-                            </flux:table.cell>
-                            <flux:table.cell>
-                                @if ($device->id !== $currentDeviceId)
+                                @if ($device->id === $currentDeviceId)
+                                    <flux:badge size="sm" color="green" class="shrink-0">Perangkat ini</flux:badge>
+                                @endif
+                            </div>
+
+                            <div class="mt-3 space-y-1.5 text-xs text-zinc-500">
+                                <div class="flex items-center gap-1.5">
+                                    <flux:icon.globe-alt class="size-3.5 shrink-0 text-zinc-400" />
+                                    <span class="font-mono">{{ $device->ip_address ?? '-' }}</span>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <flux:icon.clock class="size-3.5 shrink-0 text-zinc-400" />
+                                    <span>{{ $device->last_used_at?->diffForHumans() ?? '-' }}</span>
+                                </div>
+                            </div>
+
+                            @if ($device->id !== $currentDeviceId)
+                                <div class="mt-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
                                     <flux:button
                                         variant="ghost"
                                         size="sm"
                                         class="text-red-500 hover:text-red-700"
                                         x-on:click="$dispatch('modal-show', { name: 'confirm-revoke' }); $wire.confirmRevoke({{ $device->id }})"
                                     >
-                                        Cabut
+                                        <flux:icon.x-circle class="size-4" />
+                                        Cabut Kepercayaan
                                     </flux:button>
-                                @else
-                                    <span class="text-sm text-zinc-400">-</span>
-                                @endif
-                            </flux:table.cell>
-                        </flux:table.row>
-                    @empty
-                        <flux:table.row>
-                            <flux:table.cell colspan="4" class="py-8 text-center">
-                                Belum ada perangkat terpercaya.
-                            </flux:table.cell>
-                        </flux:table.row>
-                    @endforelse
-                </flux:table.rows>
-            </flux:table>
+                                </div>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            @endif
         </div>
     </x-pages::settings.layout>
 

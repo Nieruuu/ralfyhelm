@@ -755,10 +755,10 @@ new class extends Component {
 
                                             {{-- Peringatan qty melebihi stok --}}
                                             @if ($qtyOverStock)
-                                                <div class="col-span-4 flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 dark:border-rose-500/30 dark:bg-rose-500/10">
-                                                    <flux:icon.exclamation-circle class="size-3.5 shrink-0 text-rose-500" />
-                                                    <span class="text-[11px] font-medium text-rose-600 dark:text-rose-400">
-                                                        Jumlah melebihi stok tersedia ({{ $item['available_stock'] }} unit). Kurangi sebelum checkout.
+                                                <div class="col-span-4 min-w-0 flex items-start gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 dark:border-rose-500/30 dark:bg-rose-500/10">
+                                                    <flux:icon.exclamation-circle class="mt-0.5 size-3.5 shrink-0 text-rose-500" />
+                                                    <span class="wrap-break-word text-[11px] font-medium leading-tight text-rose-600 dark:text-rose-400">
+                                                        Jumlah melebihi stok ({{ $item['available_stock'] }} unit). Kurangi sebelum checkout.
                                                     </span>
                                                 </div>
                                             @endif
