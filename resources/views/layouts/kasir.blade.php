@@ -38,7 +38,7 @@
                 </a>
             </div>
 
-            <flux:brand name="Rafly Helm — Kasir" href="{{ route('kasir.pos') }}" wire:navigate>
+            <flux:brand name="Rafly Helm — Kasir" href="{{ route('kasir.pos') }}" wire:navigate class="max-lg:[&>div:last-child]:hidden">
                 <x-slot name="logo" class="flex aspect-square size-8 items-center justify-center rounded-md bg-accent-content text-accent-foreground">
                     <x-app-logo-icon class="size-5 fill-current text-white dark:text-black" />
                 </x-slot>
