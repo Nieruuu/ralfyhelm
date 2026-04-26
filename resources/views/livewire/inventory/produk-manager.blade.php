@@ -32,6 +32,20 @@ new class extends Component {
     public ?int $deletingId = null;
     public string $deletingName = '';
 
+    public function updatedPrice($value): void
+    {
+        if ($value !== null && $value !== '') {
+            $this->price = floatval(str_replace('.', '', $value));
+        }
+    }
+
+    public function updatedCostPrice($value): void
+    {
+        if ($value !== null && $value !== '') {
+            $this->cost_price = floatval(str_replace('.', '', $value));
+        }
+    }
+
     public function updatedSearch(): void
     {
         $this->resetPage();
@@ -681,24 +695,34 @@ new class extends Component {
                 </flux:select>
 
                 {{-- Harga Jual --}}
-                <flux:input 
-                    wire:model="price" 
-                    type="number"
-                    label="Harga Jual" 
-                    placeholder="0"
-                    min="0"
-                    required 
-                />
+                <div
+                    x-data
+                    @input="if($event.target.matches('input')){let r=$event.target.value.replace(/[^0-9]/g,'');$event.target.value=r?r.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):''}"
+                    x-effect="{ const inp=$el.querySelector('input'); const n=parseInt($wire.price)||0; if(inp&&inp!==document.activeElement) inp.value=n>0?String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'' }"
+                >
+                    <flux:input
+                        wire:model="price"
+                        type="text"
+                        label="Harga Jual"
+                        placeholder="0"
+                        required
+                    />
+                </div>
 
                 {{-- Harga Modal (Cost) --}}
-                <flux:input 
-                    wire:model="cost_price" 
-                    type="number"
-                    label="Harga Modal" 
-                    placeholder="0"
-                    min="0"
-                    required
-                />
+                <div
+                    x-data
+                    @input="if($event.target.matches('input')){let r=$event.target.value.replace(/[^0-9]/g,'');$event.target.value=r?r.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):''}"
+                    x-effect="{ const inp=$el.querySelector('input'); const n=parseInt($wire.cost_price)||0; if(inp&&inp!==document.activeElement) inp.value=n>0?String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'' }"
+                >
+                    <flux:input
+                        wire:model="cost_price"
+                        type="text"
+                        label="Harga Modal"
+                        placeholder="0"
+                        required
+                    />
+                </div>
 
                 {{-- Gambar --}}
                 <div class="md:col-span-2">

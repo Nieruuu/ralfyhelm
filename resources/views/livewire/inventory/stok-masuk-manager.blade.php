@@ -72,6 +72,13 @@ new class extends Component {
         unset($this->products);
     }
 
+    public function updatedCostPrice($value): void
+    {
+        if ($value !== null && $value !== '') {
+            $this->cost_price = floatval(str_replace('.', '', $value));
+        }
+    }
+
     public function save(): void
     {
         $validated = $this->validate([
@@ -245,12 +252,17 @@ new class extends Component {
                     <div>
                         <flux:field>
                             <flux:label>Harga Modal (HPP) <span class="text-zinc-400 text-xs">- Opsional, update jika berubah</span></flux:label>
-                            <flux:input 
-                                wire:model="cost_price" 
-                                type="number"
-                                min="0"
-                                placeholder="Harga modal per unit"
-                            />
+                            <div
+                                x-data
+                                @input="if($event.target.matches('input')){let r=$event.target.value.replace(/[^0-9]/g,'');$event.target.value=r?r.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):''}"
+                                x-effect="{ const inp=$el.querySelector('input'); const n=parseInt($wire.cost_price)||0; if(inp&&inp!==document.activeElement) inp.value=n>0?String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'' }"
+                            >
+                                <flux:input
+                                    wire:model="cost_price"
+                                    type="text"
+                                    placeholder="Harga modal per unit"
+                                />
+                            </div>
                             <flux:error name="cost_price" />
                         </flux:field>
                     </div>

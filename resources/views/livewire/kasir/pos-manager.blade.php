@@ -188,6 +188,13 @@ new class extends Component {
         Flux::toast(variant: 'success', text: "{$product->name} ditambahkan ke keranjang");
     }
 
+    public function updatedServiceFee($value): void
+    {
+        if ($value !== null && $value !== '') {
+            $this->serviceFee = floatval(str_replace('.', '', $value));
+        }
+    }
+
     public function addServiceItem(): void
     {
         $this->assertStoreAuthorization();
@@ -667,10 +674,12 @@ new class extends Component {
                                             <div>
                                                 <label class="mb-1 block text-[10px] font-medium uppercase tracking-wide text-zinc-500">Biaya Jasa</label>
                                                 <input
-                                                    type="number"
-                                                    min="0"
-                                                    value="{{ $item['service_fee'] }}"
-                                                    wire:change="updateCartItem({{ $index }}, 'service_fee', $event.target.value)"
+                                                    type="text"
+                                                    value="{{ $item['service_fee'] > 0 ? number_format($item['service_fee'], 0, ',', '.') : '' }}"
+                                                    x-data
+                                                    @input="let r=$el.value.replace(/[^0-9]/g,''); $el.value=r?r.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'';"
+                                                    wire:change="updateCartItem({{ $index }}, 'service_fee', $event.target.value.replace(/\./g,''))"
+                                                    placeholder="0"
                                                     class="h-9 w-full rounded-lg border border-amber-200 bg-white px-2 text-center text-sm font-medium tabular-nums text-zinc-900 transition-colors focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 dark:border-amber-500/30 dark:bg-zinc-800 dark:text-zinc-100"
                                                 >
                                             </div>
@@ -723,33 +732,37 @@ new class extends Component {
                                             <div>
                                                 <label class="mb-1 block text-[10px] font-medium uppercase tracking-wide text-zinc-500">Harga</label>
                                                 <input
-                                                    type="number"
-                                                    min="0"
-                                                    value="{{ $item['price'] }}"
-                                                    wire:change="updateCartItem({{ $index }}, 'price', $event.target.value)"
+                                                    type="text"
+                                                    value="{{ $item['price'] > 0 ? number_format($item['price'], 0, ',', '.') : '' }}"
+                                                    x-data
+                                                    @input="let r=$el.value.replace(/[^0-9]/g,''); $el.value=r?r.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'';"
+                                                    wire:change="updateCartItem({{ $index }}, 'price', $event.target.value.replace(/\./g,''))"
+                                                    placeholder="0"
                                                     class="h-9 w-full rounded-lg border border-zinc-200 bg-white px-2 text-center text-sm tabular-nums text-zinc-900 transition-colors focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                                                 >
                                             </div>
                                             <div>
                                                 <label class="mb-1 block text-[10px] font-medium uppercase tracking-wide text-zinc-500">Diskon/pcs</label>
                                                 <input
-                                                    type="number"
-                                                    min="0"
-                                                    value="{{ $item['discount_amount'] }}"
-                                                    wire:change="updateCartItem({{ $index }}, 'discount', $event.target.value)"
-                                                    class="h-9 w-full rounded-lg border border-zinc-200 bg-white px-2 text-center text-sm tabular-nums text-zinc-900 transition-colors focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                                                    type="text"
+                                                    value="{{ $item['discount_amount'] > 0 ? number_format($item['discount_amount'], 0, ',', '.') : '' }}"
+                                                    x-data
+                                                    @input="let r=$el.value.replace(/[^0-9]/g,''); $el.value=r?r.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'';"
+                                                    wire:change="updateCartItem({{ $index }}, 'discount', $event.target.value.replace(/\./g,''))"
                                                     placeholder="0"
+                                                    class="h-9 w-full rounded-lg border border-zinc-200 bg-white px-2 text-center text-sm tabular-nums text-zinc-900 transition-colors focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                                                 >
                                             </div>
                                             <div>
                                                 <label class="mb-1 block text-[10px] font-medium uppercase tracking-wide text-zinc-500">Biaya Jasa</label>
                                                 <input
-                                                    type="number"
-                                                    min="0"
-                                                    value="{{ $item['service_fee'] }}"
-                                                    wire:change="updateCartItem({{ $index }}, 'service_fee', $event.target.value)"
-                                                    class="h-9 w-full rounded-lg border border-zinc-200 bg-white px-2 text-center text-sm tabular-nums text-zinc-900 transition-colors focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
+                                                    type="text"
+                                                    value="{{ $item['service_fee'] > 0 ? number_format($item['service_fee'], 0, ',', '.') : '' }}"
+                                                    x-data
+                                                    @input="let r=$el.value.replace(/[^0-9]/g,''); $el.value=r?r.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'';"
+                                                    wire:change="updateCartItem({{ $index }}, 'service_fee', $event.target.value.replace(/\./g,''))"
                                                     placeholder="0"
+                                                    class="h-9 w-full rounded-lg border border-zinc-200 bg-white px-2 text-center text-sm tabular-nums text-zinc-900 transition-colors focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                                                 >
                                             </div>
 
@@ -853,13 +866,12 @@ new class extends Component {
                     @if ($paymentMethod === 'cash')
                         <div class="mb-4">
                             <label class="mb-2 block text-[11px] font-semibold uppercase tracking-wide text-zinc-500">Uang Diterima</label>
-                            <div class="relative">
+                            <div class="relative" x-data="moneyField('paidAmount', @js((int)($paidAmount ?? 0)))">
                                 <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-zinc-500">Rp</span>
                                 <input
-                                    type="number"
-                                    wire:model.live.debounce.300ms="paidAmount"
+                                    type="text"
+                                    @input="handleInput($event)"
                                     placeholder="0"
-                                    min="0"
                                     class="h-12 w-full rounded-xl border border-zinc-200 bg-white pl-10 pr-3 text-right text-lg font-semibold tabular-nums text-zinc-900 transition-colors focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
                                 >
                             </div>
@@ -1024,16 +1036,20 @@ new class extends Component {
                     required
                 />
 
-                <flux:input
-                    wire:model="serviceFee"
-                    type="number"
-                    label="Biaya Jasa (Rp)"
-                    placeholder="0"
-                    min="1"
-                    required
+                <div
+                    x-data
+                    @input="let r=$event.target.value.replace(/[^0-9]/g,''); $event.target.value=r?r.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'';"
                 >
-                    <x-slot name="prefix">Rp</x-slot>
-                </flux:input>
+                    <flux:input
+                        wire:model="serviceFee"
+                        type="text"
+                        label="Biaya Jasa (Rp)"
+                        placeholder="0"
+                        required
+                    >
+                        <x-slot name="prefix">Rp</x-slot>
+                    </flux:input>
+                </div>
             </div>
 
             <div class="flex justify-end gap-2">
