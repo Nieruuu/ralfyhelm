@@ -1,0 +1,16 @@
+{
+    "name": "Rafly Helm",
+    "short_name": "Rafly Helm",
+    "description": "Sistem POS Rafly Helm",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#ffffff",
+    "theme_color": "#2563eb",
+    "icons": [
+        {
+            "src": "/images/logo-rafly-helm.svg",
+            "sizes": "any",
+            "type": "image/svg+xml"
+        }
+    ]
+}
