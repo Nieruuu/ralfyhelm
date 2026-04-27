@@ -176,6 +176,7 @@ new class extends Component {
                 'price' => $product->price,
                 'original_price' => $product->price,
                 'cost_price' => $product->cost_price ?? 0,
+                'min_sell_price' => $product->min_sell_price ?? $product->cost_price ?? 0,
                 'quantity' => 1,
                 'discount_amount' => 0,
                 'service_fee' => 0,
@@ -336,6 +337,16 @@ new class extends Component {
             if (!empty($item['is_service'])) continue;
             if (($item['quantity'] ?? 0) > ($item['available_stock'] ?? 0)) {
                 Flux::toast(variant: 'danger', text: "Jumlah \"{$item['name']}\" ({$item['quantity']}) melebihi stok tersedia ({$item['available_stock']} unit). Kurangi jumlah terlebih dahulu.");
+                return;
+            }
+
+            $effectivePrice = ($item['price'] ?? 0) - ($item['discount_amount'] ?? 0);
+            $minPrice = $item['min_sell_price'] ?? 0;
+
+            if ($minPrice > 0 && $effectivePrice < $minPrice) {
+                $effFmt = number_format($effectivePrice, 0, ',', '.');
+                $minFmt = number_format($minPrice, 0, ',', '.');
+                Flux::toast(variant: 'danger', text: "Harga akhir \"{$item['name']}\" Rp {$effFmt} di bawah harga jual minimum Rp {$minFmt}. Kurangi diskonnya.");
                 return;
             }
         }

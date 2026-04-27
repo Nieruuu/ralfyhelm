@@ -18,14 +18,16 @@ class Product extends Model
         'sku',
         'price',
         'cost_price',
+        'min_sell_price',
         'image',
     ];
 
     protected function casts(): array
     {
         return [
-            'price'      => 'decimal:2',
-            'cost_price' => 'decimal:2',
+            'price'          => 'decimal:2',
+            'cost_price'     => 'decimal:2',
+            'min_sell_price' => 'decimal:2',
         ];
     }
 

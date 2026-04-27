@@ -24,6 +24,7 @@ new class extends Component {
     public string $sku = '';
     public ?float $price = null;
     public ?float $cost_price = null;
+    public ?float $min_sell_price = null;
     public string $description = '';
     public $image = null;
     public ?string $existingImage = null;
@@ -43,6 +44,13 @@ new class extends Component {
     {
         if ($value !== null && $value !== '') {
             $this->cost_price = floatval(str_replace('.', '', $value));
+        }
+    }
+
+    public function updatedMinSellPrice($value): void
+    {
+        if ($value !== null && $value !== '') {
+            $this->min_sell_price = floatval(str_replace('.', '', $value));
         }
     }
 
@@ -222,6 +230,7 @@ new class extends Component {
         $this->sku = $product->sku;
         $this->price = $product->price;
         $this->cost_price = $product->cost_price;
+        $this->min_sell_price = $product->min_sell_price;
         $this->description = $product->description ?? '';
         $this->existingImage = $product->image;
         $this->removeExistingImage = false;
@@ -250,6 +259,7 @@ new class extends Component {
             'sku' => 'required|string|max:50|unique:products,sku,' . $this->editingId,
             'price' => 'required|numeric|min:0',
             'cost_price' => 'required|numeric|min:0',
+            'min_sell_price' => 'required|numeric|min:0|gte:cost_price|lte:price',
             'description' => 'nullable|string',
             'image' => 'nullable|image|max:2048', // max 2MB
         ];
@@ -367,6 +377,7 @@ new class extends Component {
         $this->sku = '';
         $this->price = null;
         $this->cost_price = null;
+        $this->min_sell_price = null;
         $this->description = '';
         $this->image = null;
         $this->existingImage = null;
@@ -719,6 +730,23 @@ new class extends Component {
                         wire:model="cost_price"
                         type="text"
                         label="Harga Modal"
+                        placeholder="0"
+                        required
+                    />
+                </div>
+
+                {{-- Harga Jual Minimum --}}
+                <div
+                    x-data
+                    @input="if($event.target.matches('input')){let r=$event.target.value.replace(/[^0-9]/g,'');$event.target.value=r?r.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):''}"
+                    x-effect="{ const inp=$el.querySelector('input'); const n=parseInt($wire.min_sell_price)||0; if(inp&&inp!==document.activeElement) inp.value=n>0?String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'' }"
+                    class="md:col-span-2"
+                >
+                    <flux:input
+                        wire:model="min_sell_price"
+                        type="text"
+                        label="Harga Jual Minimum"
+                        description="Batas bawah harga setelah diskon. Kasir tidak bisa menjual di bawah angka ini. Disarankan = harga modal + margin minimum (mis. 15%)."
                         placeholder="0"
                         required
                     />
