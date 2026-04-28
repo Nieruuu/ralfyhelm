@@ -126,7 +126,7 @@ new class extends Component {
                     'product_id' => $this->product_id,
                     'store_id'   => auth()->user()->store_id,
                     'user_id'    => auth()->id(),
-                    'type'       => 'adjustment',
+                    'type'       => 'out',
                     'quantity'   => $this->quantity,
                     'reference'  => $this->reason,
                     'note'       => $this->note,
