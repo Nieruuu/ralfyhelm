@@ -9,11 +9,21 @@ use Illuminate\Support\Facades\DB;
 class StockInReset extends Command
 {
     protected $signature = 'stock:reset-in
-                            {--force : Langsung eksekusi tanpa konfirmasi}';
+                            {--force : Langsung eksekusi tanpa konfirmasi}
+                            {--zero : Set stok SEMUA produk ke 0 lalu hapus log stok masuk}';
 
-    protected $description = 'Hapus semua data stok masuk (stock_movements type=in) dan kurangi products.stock_quantity sesuai total stok masuk per produk.';
+    protected $description = 'Hapus semua data stok masuk (stock_movements type=in). Default: kurangi stok produk sesuai total masuk. Gunakan --zero untuk hard reset stok ke 0.';
 
     public function handle(): int
+    {
+        if ($this->option('zero')) {
+            return $this->handleZero();
+        }
+
+        return $this->handleReverse();
+    }
+
+    private function handleReverse(): int
     {
         $totals = DB::table('stock_movements')
             ->select('product_id', DB::raw('SUM(quantity) as total_in'))
@@ -82,6 +92,43 @@ class StockInReset extends Command
             $bar->finish();
             $this->newLine(2);
             $this->info("Berhasil menghapus {$deleted} log stok masuk dan mengupdate {$totals->count()} produk.");
+        });
+
+        return self::SUCCESS;
+    }
+
+    private function handleZero(): int
+    {
+        $productCount = Product::count();
+        $inCount = DB::table('stock_movements')->where('type', 'in')->count();
+
+        if ($productCount === 0 && $inCount === 0) {
+            $this->warn('Tidak ada produk maupun log stok masuk.');
+            return self::SUCCESS;
+        }
+
+        $this->newLine();
+        $this->warn('PERHATIAN: Mode --zero akan mengosongkan stok SEMUA produk ke 0.');
+        $this->newLine();
+        $this->info('Ringkasan:');
+        $this->line("  • Produk yang akan di-reset ke stok 0: {$productCount}");
+        $this->line("  • Log stok masuk yang akan dihapus: {$inCount}");
+        $this->newLine();
+        $this->warn('Ini TIDAK akan mengembalikan stok dari transaksi penjualan yang sudah terjadi.');
+        $this->warn('Gunakan history:clear jika ingin menghapus transaksi + kembalikan stok terjual.');
+        $this->newLine();
+
+        if (! $this->option('force')) {
+            if (! $this->confirm('Yakin ingin mengosongkan stok semua produk ke 0?', false)) {
+                $this->warn('Operasi dibatalkan.');
+                return self::SUCCESS;
+            }
+        }
+
+        DB::transaction(function () {
+            Product::query()->update(['stock_quantity' => 0]);
+            $deleted = DB::table('stock_movements')->where('type', 'in')->delete();
+            $this->info("Berhasil mengosongkan stok semua produk dan menghapus {$deleted} log stok masuk.");
         });
 
         return self::SUCCESS;

@@ -205,7 +205,6 @@ new class extends Component {
                                         <div class="text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
                                             {{ $this->currentProductStock ?? 0 }} unit
                                         </div>
-                                        </div>
                                     </div>
                                 </div>
                             @else
