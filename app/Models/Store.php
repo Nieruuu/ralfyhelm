@@ -17,11 +17,6 @@ class Store extends Model
         return $this->hasMany(User::class);
     }
 
-    public function productStocks(): HasMany
-    {
-        return $this->hasMany(ProductStock::class);
-    }
-
     public function transactions(): HasMany
     {
         return $this->hasMany(Transaction::class);

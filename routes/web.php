@@ -60,12 +60,6 @@ Route::middleware(['auth', 'verified', '2fa.enrolled'])->group(function () {
             return view('pages.kasir.riwayat');
         })->name('riwayat');
 
-        Route::get('/transfer-stok', function () {
-            if (!Auth::user()->hasAnyRole(['kasir', 'admin', 'owner'])) {
-                abort(403, 'Unauthorized');
-            }
-            return view('pages.kasir.transfer-stok');
-        })->name('transfer-stok');
     });
 
     // Admin Routes (admin, owner only)
@@ -85,7 +79,6 @@ Route::middleware(['auth', 'verified', '2fa.enrolled'])->group(function () {
         Route::get('/stok-masuk', function () use ($adminGate) { $adminGate(); return view('pages.inventory.stok-masuk'); })->name('stok-masuk');
         Route::get('/stok-keluar', function () use ($adminGate) { $adminGate(); return view('pages.inventory.stok-keluar'); })->name('stok-keluar');
         Route::get('/pergerakan-stok', function () use ($adminGate) { $adminGate(); return view('pages.inventory.pergerakan-stok'); })->name('pergerakan-stok');
-        Route::get('/transfer-stok', function () use ($adminGate) { $adminGate(); return view('pages.inventory.transfer-stok'); })->name('transfer-stok');
         Route::get('/pengguna', function () use ($adminGate) { $adminGate(); return view('pages.inventory.pengguna'); })->name('pengguna');
         Route::get('/pengaturan', function () use ($adminGate) { $adminGate(); return view('pages.inventory.pengaturan'); })->name('pengaturan');
     });

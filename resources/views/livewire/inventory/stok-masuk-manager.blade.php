@@ -1,7 +1,7 @@
 <?php
 
 use App\Models\Product;
-use App\Models\ProductStock;
+
 use App\Models\StockMovement;
 use App\Models\Store;
 use Flux\Flux;
@@ -93,15 +93,9 @@ new class extends Component {
         $product = Product::findOrFail($this->product_id);
         $store = Store::findOrFail($this->store_id);
 
-        // Update atau create product_stock
-        $productStock = ProductStock::firstOrNew([
-            'product_id' => $this->product_id,
-            'store_id' => $this->store_id,
-        ]);
-
-        $oldQuantity = $productStock->quantity ?? 0;
-        $productStock->quantity = $oldQuantity + $this->quantity;
-        $productStock->save();
+        // Update stock quantity di product
+        $product->stock_quantity += $this->quantity;
+        $product->save();
 
         // Update cost_price di product jika diisi dan berbeda
         if ($this->cost_price !== null && $this->cost_price != $product->cost_price) {

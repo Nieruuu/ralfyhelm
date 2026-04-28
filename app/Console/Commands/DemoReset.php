@@ -22,7 +22,6 @@ class DemoReset extends Command
             'transaksi'        => DB::table('transactions')->count(),
             'item transaksi'   => DB::table('transaction_items')->count(),
             'pergerakan stok'  => DB::table('stock_movements')->count(),
-            'stok produk'      => DB::table('product_stock')->count(),
             'produk'           => $this->option('keep-products') ? 0 : DB::table('products')->count(),
             'kategori'         => $this->option('keep-categories') ? 0 : DB::table('categories')->count(),
             'user kasir'       => User::role('kasir')->count(),
@@ -81,9 +80,8 @@ class DemoReset extends Command
         DB::statement('SET FOREIGN_KEY_CHECKS = 1');
 
         if (! $this->option('keep-products')) {
-            // 3. Hapus stok & produk
+            // 3. Hapus produk (stok sudah di column products.stock_quantity)
             DB::statement('SET FOREIGN_KEY_CHECKS = 0');
-            DB::table('product_stock')->truncate();
             DB::table('products')->truncate();
             DB::statement('SET FOREIGN_KEY_CHECKS = 1');
         }

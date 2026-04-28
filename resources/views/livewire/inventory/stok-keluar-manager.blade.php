@@ -1,7 +1,7 @@
 <?php
 
 use App\Models\Product;
-use App\Models\ProductStock;
+
 use App\Models\StockMovement;
 use App\Models\Store;
 use Flux\Flux;
@@ -57,20 +57,13 @@ new class extends Component {
     }
 
     #[Computed]
-    public function stockBreakdown()
+    public function currentProductStock()
     {
         if (!$this->product_id) {
-            return collect();
+            return null;
         }
 
-        $stocks = ProductStock::where('product_id', $this->product_id)
-            ->pluck('quantity', 'store_id');
-
-        return $this->stores->map(fn ($store) => [
-            'id'       => $store->id,
-            'name'     => $store->name,
-            'quantity' => (int) ($stocks[$store->id] ?? 0),
-        ]);
+        return Product::find($this->product_id)?->stock_quantity ?? 0;
     }
 
     public function updatedProductSearch(): void
@@ -104,14 +97,12 @@ new class extends Component {
 
     private function refreshCurrentStock(): void
     {
-        if ($this->product_id && $this->store_id) {
-            $this->currentStock = (int) (ProductStock::where('product_id', $this->product_id)
-                ->where('store_id', $this->store_id)
-                ->value('quantity') ?? 0);
+        if ($this->product_id) {
+            $this->currentStock = Product::find($this->product_id)?->stock_quantity ?? 0;
         } else {
             $this->currentStock = null;
         }
-        unset($this->stockBreakdown);
+        unset($this->currentProductStock);
     }
 
     public function confirmSave(): void
@@ -137,19 +128,16 @@ new class extends Component {
 
         try {
             DB::transaction(function () {
-                $stock = ProductStock::where('product_id', $this->product_id)
-                    ->where('store_id', $this->store_id)
-                    ->lockForUpdate()
-                    ->first();
+                $product = Product::lockForUpdate()->find($this->product_id);
 
-                if (!$stock || $stock->quantity < $this->quantity) {
+                if (!$product || $product->stock_quantity < $this->quantity) {
                     throw ValidationException::withMessages([
-                        'quantity' => 'Jumlah melebihi stok saat ini (' . ($stock->quantity ?? 0) . ' unit).',
+                        'quantity' => 'Jumlah melebihi stok saat ini (' . ($product->stock_quantity ?? 0) . ' unit).',
                     ]);
                 }
 
-                $stock->quantity -= $this->quantity;
-                $stock->save();
+                $product->stock_quantity -= $this->quantity;
+                $product->save();
 
                 StockMovement::create([
                     'product_id' => $this->product_id,
@@ -231,29 +219,12 @@ new class extends Component {
                                         </button>
                                     </div>
 
-                                    {{-- Breakdown stok per cabang --}}
+                                    {{-- Total stok --}}
                                     <div class="mt-2 pt-2 border-t border-zinc-200 dark:border-zinc-700">
-                                        <div class="text-xs text-zinc-500 dark:text-zinc-400 mb-1.5">Stok per cabang:</div>
-                                        <div class="flex flex-wrap gap-1.5">
-                                            @foreach ($this->stockBreakdown as $row)
-                                                @php
-                                                    $isSelected = $store_id === $row['id'];
-                                                    $isEmpty = $row['quantity'] <= 0;
-                                                @endphp
-                                                <button
-                                                    type="button"
-                                                    wire:click="$set('store_id', {{ $row['id'] }})"
-                                                    class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors
-                                                        {{ $isSelected
-                                                            ? 'border-amber-500 bg-amber-50 text-amber-900 dark:border-amber-400 dark:bg-amber-950 dark:text-amber-100'
-                                                            : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800' }}"
-                                                >
-                                                    <span class="font-medium">{{ $row['name'] }}</span>
-                                                    <span class="font-mono {{ $isEmpty ? 'text-red-500' : 'text-zinc-500 dark:text-zinc-400' }}">
-                                                        {{ $row['quantity'] }}
-                                                    </span>
-                                                </button>
-                                            @endforeach
+                                        <div class="text-xs text-zinc-500 dark:text-zinc-400 mb-1.5">Stok total tersedia:</div>
+                                        <div class="text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
+                                            {{ $this->currentProductStock ?? 0 }} unit
+                                        </div>
                                         </div>
                                     </div>
                                 </div>
@@ -318,7 +289,7 @@ new class extends Component {
                             <flux:label>
                                 Jumlah Keluar <span class="text-red-500">*</span>
                                 @if (!is_null($currentStock))
-                                    <span class="text-zinc-400 text-xs">- Stok cabang terpilih: {{ $currentStock }}</span>
+                                    <span class="text-zinc-400 text-xs">- Stok tersedia: {{ $currentStock }}</span>
                                 @endif
                             </flux:label>
                             <flux:input

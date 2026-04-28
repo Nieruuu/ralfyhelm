@@ -109,16 +109,11 @@ new class extends Component {
             // 2. Restore stock for each item
             foreach ($transaction->items as $item) {
                 if ($item->product_id && $item->product) {
-                    $stock = \App\Models\ProductStock::firstOrCreate(
-                        [
-                            'product_id' => $item->product_id,
-                            'store_id' => $transaction->store_id,
-                        ],
-                        ['quantity' => 0]
-                    );
-
-                    $stock->quantity += $item->quantity;
-                    $stock->save();
+                    $product = \App\Models\Product::find($item->product_id);
+                    if ($product) {
+                        $product->stock_quantity += $item->quantity;
+                        $product->save();
+                    }
 
                     // 3. Record stock movement
                     \App\Models\StockMovement::create([

@@ -78,8 +78,7 @@ new class extends Component {
                     ->orWhere('sku', 'like', "%{$this->search}%");
             }))
             ->when($this->filterCategory, fn ($q) => $q->where('category_id', $this->filterCategory))
-            ->with(['category', 'productStocks.store'])
-            ->withSum('productStocks as total_stock', 'quantity');
+            ->with('category');
         
         // Handle soft delete filter
         match ($this->filterStatus) {
@@ -314,7 +313,7 @@ new class extends Component {
 
     public function confirmDelete(int $id): void
     {
-        $product = Product::withSum('productStocks as total_stock', 'quantity')->findOrFail($id);
+        $product = Product::findOrFail($id);
         $this->deletingId = $product->id;
         $this->deletingName = $product->name;
     }
@@ -324,7 +323,7 @@ new class extends Component {
         $product = Product::withSum('productStocks as total_stock', 'quantity')->findOrFail($this->deletingId);
 
         // Prevent deleting products that still have inventory
-        if ($product->total_stock > 0) {
+        if ($product->stock_quantity > 0) {
             Flux::toast(variant: 'danger', text: "Produk \"{$product->name}\" tidak bisa dihapus karena masih memiliki stok. Habiskan atau sesuaikan stok terlebih dahulu.");
             $this->dispatch('modal-close', name: 'produk-delete');
             return;
@@ -351,10 +350,10 @@ new class extends Component {
 
     public function forceDelete(int $id): void
     {
-        $product = Product::onlyTrashed()->withSum('productStocks as total_stock', 'quantity')->findOrFail($id);
+        $product = Product::onlyTrashed()->findOrFail($id);
         
         // Prevent force delete if product has stock or transaction history
-        if ($product->total_stock > 0) {
+        if ($product->stock_quantity > 0) {
             Flux::toast(variant: 'danger', text: 'Produk tidak bisa dihapus permanen karena masih memiliki stok.');
             return;
         }
@@ -496,7 +495,7 @@ new class extends Component {
                         {{-- Stok Total --}}
                         <flux:table.cell>
                             @php
-                                $totalStock = $product->total_stock ?? 0;
+                                $totalStock = $product->stock_quantity ?? 0;
                                 $stockColor = $totalStock <= 5 ? 'red' : ($totalStock <= 10 ? 'yellow' : 'green');
                             @endphp
                             <flux:badge size="sm" variant="pill" :color="$stockColor">

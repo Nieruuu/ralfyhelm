@@ -19,6 +19,7 @@ class Product extends Model
         'price',
         'cost_price',
         'min_sell_price',
+        'stock_quantity',
         'image',
     ];
 
@@ -28,22 +29,13 @@ class Product extends Model
             'price'          => 'decimal:2',
             'cost_price'     => 'decimal:2',
             'min_sell_price' => 'decimal:2',
+            'stock_quantity' => 'integer',
         ];
     }
 
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class)->withTrashed();
-    }
-
-    public function stocks(): HasMany
-    {
-        return $this->hasMany(ProductStock::class);
-    }
-
-    public function productStocks(): HasMany
-    {
-        return $this->hasMany(ProductStock::class);
     }
 
     public function transactionItems(): HasMany
@@ -54,12 +46,5 @@ class Product extends Model
     public function stockMovements(): HasMany
     {
         return $this->hasMany(StockMovement::class);
-    }
-
-    public function getStockForStore(int $storeId): int
-    {
-        $stock = $this->stocks()->where('store_id', $storeId)->first();
-
-        return $stock ? $stock->quantity : 0;
     }
 }

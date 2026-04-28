@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Models\ProductStock;
+use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 class ResetTransactions extends Command
 {
     protected $signature = 'transactions:reset
-                            {--restore-stock : Kembalikan stok ke product_stock (default true)}
+                            {--restore-stock : Kembalikan stok ke product (default true)}
                             {--force : Langsung eksekusi tanpa konfirmasi}';
 
     protected $description = 'Hapus seluruh record transaksi penjualan (POS) tanpa menghapus data master lainnya.';
@@ -31,7 +31,7 @@ class ResetTransactions extends Command
         $this->info("Item transaksi yang akan dihapus: {$itemCount}");
 
         if ($this->option('restore-stock') !== false) {
-            $this->info('Stok produk akan dikembalikan ke product_stock.');
+            $this->info('Stok produk akan dikembalikan ke inventory.');
         } else {
             $this->warn('Stok produk TIDAK akan dikembalikan (stok tetap berkurang).');
         }
@@ -52,22 +52,18 @@ class ResetTransactions extends Command
 
             // 2. Kembalikan stok jika diminta
             if ($this->option('restore-stock') !== false) {
-                $items = TransactionItem::select('product_id', 'store_id', DB::raw('SUM(quantity) as total_qty'))
-                    ->groupBy('product_id', 'store_id')
+                $items = TransactionItem::select('product_id', DB::raw('SUM(quantity) as total_qty'))
+                    ->whereNotNull('product_id')
+                    ->groupBy('product_id')
                     ->get();
 
                 foreach ($items as $item) {
-                    $stock = ProductStock::firstOrCreate(
-                        [
-                            'product_id' => $item->product_id,
-                            'store_id' => $item->store_id,
-                        ],
-                        ['quantity' => 0]
-                    );
-
-                    $stock->quantity += $item->total_qty;
-                    $stock->save();
-                    $restoredStockCount++;
+                    $product = Product::find($item->product_id);
+                    if ($product) {
+                        $product->stock_quantity += $item->total_qty;
+                        $product->save();
+                        $restoredStockCount++;
+                    }
                 }
             }
 
@@ -78,7 +74,7 @@ class ResetTransactions extends Command
                     ->delete();
             }
 
-            // 4. Hapus transaction_items (tidak ada FK constraint, aman)
+            // 4. Hapus transaction_items
             TransactionItem::query()->delete();
 
             // 5. Hapus transactions
@@ -93,7 +89,7 @@ class ResetTransactions extends Command
                 ['Transaksi dihapus', $transactionCount],
                 ['Item transaksi dihapus', $itemCount],
                 ['Stock movements dihapus', $deletedMovements],
-                ['Stok dikembalikan (baris)', $restoredStockCount],
+                ['Stok dikembalikan (produk)', $restoredStockCount],
             ]
         );
 

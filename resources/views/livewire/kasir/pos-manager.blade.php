@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\Product;
-use App\Models\ProductStock;
 use App\Models\StockMovement;
 use App\Models\Store;
 use App\Models\Transaction;
@@ -106,9 +105,6 @@ new class extends Component {
                 $q->where('name', 'like', "%{$this->search}%")
                     ->orWhere('sku', 'like', "%{$this->search}%");
             })
-            ->with(['productStocks' => function ($q) {
-                $q->where('store_id', $this->selectedStoreId);
-            }])
             ->limit(10)
             ->get();
     }
@@ -372,12 +368,9 @@ new class extends Component {
                     foreach ($this->cart as $item) {
                         if (!empty($item['is_service'])) continue;
 
-                        $productStock = ProductStock::where('product_id', $item['product_id'])
-                            ->where('store_id', $this->selectedStoreId)
-                            ->lockForUpdate()
-                            ->first();
+                        $product = Product::lockForUpdate()->find($item['product_id']);
 
-                        $availableStock = $productStock?->quantity ?? 0;
+                        $availableStock = $product?->stock_quantity ?? 0;
 
                         if ($availableStock < $item['quantity']) {
                             throw new \RuntimeException("Stok {$item['name']} tidak mencukupi! Tersisa: {$availableStock}");
@@ -417,13 +410,9 @@ new class extends Component {
                         // Skip stock deduction for service-only items
                         if ($isService) continue;
 
-                        $productStock = ProductStock::where('product_id', $item['product_id'])
-                            ->where('store_id', $this->selectedStoreId)
-                            ->first();
-
-                        if ($productStock) {
-                            $productStock->quantity -= $item['quantity'];
-                            $productStock->save();
+                        if ($product) {
+                            $product->stock_quantity -= $item['quantity'];
+                            $product->save();
                         }
 
                         StockMovement::create([

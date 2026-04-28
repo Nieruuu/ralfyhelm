@@ -20,21 +20,16 @@ new class extends Component {
             'profit_today' => \DB::table('transaction_items')->join('transactions', 'transaction_items.transaction_id', '=', 'transactions.id')->where('transactions.status', 'completed')->whereDate('transactions.created_at', $today)->selectRaw('SUM(transaction_items.subtotal - (transaction_items.cost_at_sale * transaction_items.quantity)) as profit')->value('profit') ?? 0,
             'profit_month' => \DB::table('transaction_items')->join('transactions', 'transaction_items.transaction_id', '=', 'transactions.id')->where('transactions.status', 'completed')->whereDate('transactions.created_at', '>=', $thisMonth)->selectRaw('SUM(transaction_items.subtotal - (transaction_items.cost_at_sale * transaction_items.quantity)) as profit')->value('profit') ?? 0,
             'transactions_today' => Transaction::completed()->whereDate('created_at', $today)->count(),
-            'low_stock_products' => Product::whereHas('productStocks', function ($q) {
-                $q->where('quantity', '<=', 5);
-            })->count(),
+            'low_stock_products' => Product::where('stock_quantity', '<=', 5)->count(),
         ];
     }
 
     #[Computed]
     public function lowStockProducts()
     {
-        return Product::with(['category', 'productStocks' => fn($q) => $q->where('quantity', '<=', 5)->with('store')])
-            ->whereHas('productStocks', function ($q) {
-                $q->where('quantity', '<=', 5);
-            })
-            ->withSum('productStocks as total_stock', 'quantity')
-            ->orderBy('name')
+        return Product::with('category')
+            ->where('stock_quantity', '<=', 5)
+            ->orderBy('stock_quantity')
             ->limit(10)
             ->get();
     }

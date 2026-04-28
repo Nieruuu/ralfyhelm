@@ -20,9 +20,6 @@
                 <flux:navbar.item icon="clock" :href="route('kasir.riwayat')" :current="request()->routeIs('kasir.riwayat')" wire:navigate>
                     Riwayat
                 </flux:navbar.item>
-                <flux:navbar.item icon="arrow-right-circle" :href="route('kasir.transfer-stok')" :current="request()->routeIs('kasir.transfer-stok')" wire:navigate>
-                    Transfer Stok
-                </flux:navbar.item>
             </flux:navbar>
 
             <flux:spacer />
@@ -130,9 +127,6 @@
                     </flux:sidebar.item>
                     <flux:sidebar.item icon="clock" :href="route('kasir.riwayat')" :current="request()->routeIs('kasir.riwayat')" wire:navigate>
                         Riwayat
-                    </flux:sidebar.item>
-                    <flux:sidebar.item icon="arrow-right-circle" :href="route('kasir.transfer-stok')" :current="request()->routeIs('kasir.transfer-stok')" wire:navigate>
-                        Transfer Stok
                     </flux:sidebar.item>
                 </flux:sidebar.group>
             </flux:sidebar.nav>
