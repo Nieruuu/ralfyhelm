@@ -15,11 +15,11 @@ new class extends Component {
         $thisMonth = now()->startOfMonth();
 
         return [
-            'sales_today' => Transaction::whereDate('created_at', $today)->sum('grand_total'),
-            'sales_month' => Transaction::whereDate('created_at', '>=', $thisMonth)->sum('grand_total'),
-            'profit_today' => \DB::table('transaction_items')->join('transactions', 'transaction_items.transaction_id', '=', 'transactions.id')->whereDate('transactions.created_at', $today)->selectRaw('SUM(transaction_items.subtotal - (transaction_items.cost_at_sale * transaction_items.quantity)) as profit')->value('profit') ?? 0,
-            'profit_month' => \DB::table('transaction_items')->join('transactions', 'transaction_items.transaction_id', '=', 'transactions.id')->whereDate('transactions.created_at', '>=', $thisMonth)->selectRaw('SUM(transaction_items.subtotal - (transaction_items.cost_at_sale * transaction_items.quantity)) as profit')->value('profit') ?? 0,
-            'transactions_today' => Transaction::whereDate('created_at', $today)->count(),
+            'sales_today' => Transaction::completed()->whereDate('created_at', $today)->sum('grand_total'),
+            'sales_month' => Transaction::completed()->whereDate('created_at', '>=', $thisMonth)->sum('grand_total'),
+            'profit_today' => \DB::table('transaction_items')->join('transactions', 'transaction_items.transaction_id', '=', 'transactions.id')->where('transactions.status', 'completed')->whereDate('transactions.created_at', $today)->selectRaw('SUM(transaction_items.subtotal - (transaction_items.cost_at_sale * transaction_items.quantity)) as profit')->value('profit') ?? 0,
+            'profit_month' => \DB::table('transaction_items')->join('transactions', 'transaction_items.transaction_id', '=', 'transactions.id')->where('transactions.status', 'completed')->whereDate('transactions.created_at', '>=', $thisMonth)->selectRaw('SUM(transaction_items.subtotal - (transaction_items.cost_at_sale * transaction_items.quantity)) as profit')->value('profit') ?? 0,
+            'transactions_today' => Transaction::completed()->whereDate('created_at', $today)->count(),
             'low_stock_products' => Product::whereHas('productStocks', function ($q) {
                 $q->where('quantity', '<=', 5);
             })->count(),
@@ -45,6 +45,7 @@ new class extends Component {
         return Product::select('products.*')
             ->join('transaction_items', 'products.id', '=', 'transaction_items.product_id')
             ->join('transactions', 'transaction_items.transaction_id', '=', 'transactions.id')
+            ->where('transactions.status', 'completed')
             ->selectRaw('SUM(transaction_items.quantity) as total_sold')
             ->whereDate('transactions.created_at', '>=', now()->subDays(30))
             ->with('category')
@@ -61,6 +62,22 @@ new class extends Component {
             ->orderBy('created_at', 'desc')
             ->limit(5)
             ->get();
+    }
+
+    public function getStatusStyles(string $status): string
+    {
+        return match ($status) {
+            'voided' => 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/30',
+            default  => 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30',
+        };
+    }
+
+    public function getStatusLabel(string $status): string
+    {
+        return match ($status) {
+            'voided' => 'BATAL',
+            default  => 'SUKSES',
+        };
     }
 
     #[Computed]
@@ -381,11 +398,16 @@ new class extends Component {
                                 'edc'   => 'Kartu',
                                 default => strtoupper($transaction->payment_method),
                             };
+                            $statusStyles = $this->getStatusStyles($transaction->status);
+                            $statusLabel = $this->getStatusLabel($transaction->status);
                         @endphp
                         <li class="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                             <div class="min-w-0">
-                                <div class="truncate font-mono text-xs font-semibold text-zinc-900 dark:text-zinc-100">
-                                    {{ $transaction->invoice_number }}</div>
+                                <div class="flex items-center gap-2">
+                                    <div class="truncate font-mono text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                                        {{ $transaction->invoice_number }}</div>
+                                    <span class="rh-chip {{ $statusStyles }}">{{ $statusLabel }}</span>
+                                </div>
                                 <div
                                     class="mt-0.5 flex items-center gap-1.5 truncate text-xs text-zinc-500 dark:text-zinc-400">
                                     <flux:icon.building-storefront class="size-3" />
@@ -397,7 +419,7 @@ new class extends Component {
                                     {{ $transaction->created_at->diffForHumans() }}</div>
                             </div>
                             <div class="shrink-0 text-right">
-                                <div class="text-sm font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
+                                <div class="text-sm font-semibold tabular-nums {{ $transaction->isVoided() ? 'text-rose-600 line-through decoration-2 dark:text-rose-400' : 'text-zinc-900 dark:text-zinc-100' }}">
                                     Rp {{ number_format($transaction->grand_total, 0, ',', '.') }}
                                 </div>
                                 <span

@@ -22,6 +22,10 @@ class Transaction extends Model
         'grand_total',
         'paid_amount',
         'change_amount',
+        'status',
+        'void_reason',
+        'voided_by',
+        'voided_at',
     ];
 
     protected function casts(): array
@@ -33,6 +37,7 @@ class Transaction extends Model
             'grand_total'       => 'decimal:2',
             'paid_amount'       => 'decimal:2',
             'change_amount'     => 'decimal:2',
+            'voided_at'         => 'datetime',
         ];
     }
 
@@ -49,6 +54,26 @@ class Transaction extends Model
     public function items(): HasMany
     {
         return $this->hasMany(TransactionItem::class);
+    }
+
+    public function voidedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'voided_by');
+    }
+
+    public function scopeCompleted($query)
+    {
+        return $query->where('status', 'completed');
+    }
+
+    public function scopeVoided($query)
+    {
+        return $query->where('status', 'voided');
+    }
+
+    public function isVoided(): bool
+    {
+        return $this->status === 'voided';
     }
 
     public static function generateInvoiceNumber(): string

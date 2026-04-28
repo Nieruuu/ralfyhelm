@@ -18,6 +18,10 @@ new class extends Component {
     // Selected transaction for receipt
     public ?int $selectedTransactionId = null;
 
+    // Void transaction
+    public ?int $voidTransactionId = null;
+    public string $voidReason = '';
+
     public function updatedSearch(): void
     {
         $this->resetPage();
@@ -45,6 +49,96 @@ new class extends Component {
         $this->filterDateTo = null;
         $this->filterPaymentMethod = null;
         $this->resetPage();
+    }
+
+    public function confirmVoid(int $transactionId): void
+    {
+        $transaction = Transaction::find($transactionId);
+
+        if (!$transaction) {
+            Flux::toast(variant: 'danger', text: 'Transaksi tidak ditemukan.');
+            return;
+        }
+
+        if ($transaction->isVoided()) {
+            Flux::toast(variant: 'warning', text: 'Transaksi ini sudah dibatalkan sebelumnya.');
+            return;
+        }
+
+        // Only admin/owner can void
+        if (!auth()->user()->hasAnyRole(['admin', 'owner'])) {
+            Flux::toast(variant: 'danger', text: 'Hanya admin/owner yang dapat membatalkan transaksi.');
+            return;
+        }
+
+        $this->voidTransactionId = $transactionId;
+        $this->voidReason = '';
+        $this->dispatch('modal-show', name: 'void-modal');
+    }
+
+    public function voidTransaction(): void
+    {
+        if (!$this->voidTransactionId) {
+            return;
+        }
+
+        $this->validate([
+            'voidReason' => 'required|string|min:5|max:500',
+        ], [
+            'voidReason.required' => 'Alasan pembatalan wajib diisi.',
+            'voidReason.min' => 'Alasan minimal 5 karakter.',
+        ]);
+
+        $transaction = Transaction::with('items.product')->find($this->voidTransactionId);
+
+        if (!$transaction || $transaction->isVoided()) {
+            Flux::toast(variant: 'danger', text: 'Transaksi tidak valid atau sudah dibatalkan.');
+            $this->dispatch('modal-close', name: 'void-modal');
+            return;
+        }
+
+        DB::transaction(function () use ($transaction) {
+            // 1. Update transaction status
+            $transaction->update([
+                'status' => 'voided',
+                'void_reason' => $this->voidReason,
+                'voided_by' => auth()->id(),
+                'voided_at' => now(),
+            ]);
+
+            // 2. Restore stock for each item
+            foreach ($transaction->items as $item) {
+                if ($item->product_id && $item->product) {
+                    $stock = \App\Models\ProductStock::firstOrCreate(
+                        [
+                            'product_id' => $item->product_id,
+                            'store_id' => $transaction->store_id,
+                        ],
+                        ['quantity' => 0]
+                    );
+
+                    $stock->quantity += $item->quantity;
+                    $stock->save();
+
+                    // 3. Record stock movement
+                    \App\Models\StockMovement::create([
+                        'product_id' => $item->product_id,
+                        'store_id' => $transaction->store_id,
+                        'user_id' => auth()->id(),
+                        'type' => 'adjustment',
+                        'quantity' => $item->quantity,
+                        'reference' => $transaction->invoice_number,
+                        'note' => 'Pembatalan transaksi: ' . $this->voidReason,
+                    ]);
+                }
+            }
+        });
+
+        Flux::toast(variant: 'success', text: 'Transaksi berhasil dibatalkan. Stok telah dikembalikan.');
+        $this->voidTransactionId = null;
+        $this->voidReason = '';
+        $this->dispatch('modal-close', name: 'void-modal');
+        unset($this->transactions);
     }
 
     #[Computed]
@@ -134,6 +228,22 @@ new class extends Component {
             default => 'credit-card',
         };
     }
+
+    public function getStatusStyles(string $status): string
+    {
+        return match ($status) {
+            'voided' => 'bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/30',
+            default  => 'bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30',
+        };
+    }
+
+    public function getStatusLabel(string $status): string
+    {
+        return match ($status) {
+            'voided' => 'BATAL',
+            default  => 'SUKSES',
+        };
+    }
 }; ?>
 
 <div>
@@ -220,6 +330,7 @@ new class extends Component {
                         <th class="px-5 py-3">Invoice</th>
                         <th class="px-5 py-3">Tanggal</th>
                         <th class="px-5 py-3">Cabang</th>
+                        <th class="px-5 py-3">Status</th>
                         <th class="px-5 py-3">Metode</th>
                         <th class="px-5 py-3 text-right">Total</th>
                         <th class="px-5 py-3">Kasir</th>
@@ -235,6 +346,7 @@ new class extends Component {
                                 'edc'   => 'bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-500/10 dark:text-blue-300 dark:ring-blue-500/30',
                                 default => 'bg-zinc-100 text-zinc-700 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700',
                             };
+                            $statusStyles = $this->getStatusStyles($transaction->status);
                         @endphp
                         <tr class="group transition-colors hover:bg-brand-50/40 dark:hover:bg-brand-500/5" wire:key="tx-{{ $transaction->id }}">
                             <td class="px-5 py-3">
@@ -246,24 +358,41 @@ new class extends Component {
                             </td>
                             <td class="px-5 py-3 text-zinc-700 dark:text-zinc-300">{{ $transaction->store->name }}</td>
                             <td class="px-5 py-3">
+                                <span class="rh-chip {{ $statusStyles }}">
+                                    {{ $this->getStatusLabel($transaction->status) }}
+                                </span>
+                            </td>
+                            <td class="px-5 py-3">
                                 <span class="rh-chip {{ $methodStyles }}">
                                     <flux:icon :name="$this->getPaymentMethodIcon($transaction->payment_method)" class="size-3.5" />
                                     {{ $this->getPaymentMethodLabel($transaction->payment_method) }}
                                 </span>
                             </td>
                             <td class="px-5 py-3 text-right">
-                                <span class="font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">Rp {{ number_format($transaction->grand_total, 0, ',', '.') }}</span>
+                                <span class="font-semibold tabular-nums {{ $transaction->isVoided() ? 'text-rose-600 line-through decoration-2 dark:text-rose-400' : 'text-zinc-900 dark:text-zinc-100' }}">Rp {{ number_format($transaction->grand_total, 0, ',', '.') }}</span>
                             </td>
                             <td class="px-5 py-3 text-zinc-700 dark:text-zinc-300">{{ $transaction->user->name }}</td>
                             <td class="px-5 py-3 text-right">
-                                <button
-                                    type="button"
-                                    x-on:click="$dispatch('modal-show', { name: 'receipt-modal' }); $wire.showReceipt({{ $transaction->id }})"
-                                    class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-all hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 dark:border-zinc-700 dark:bg-zinc-900/60 dark:text-zinc-300 dark:hover:border-brand-500/40 dark:hover:bg-brand-500/10 dark:hover:text-brand-300"
-                                >
-                                    <flux:icon.printer class="size-3.5" />
-                                    Struk
-                                </button>
+                                <div class="flex items-center justify-end gap-1.5">
+                                    <button
+                                        type="button"
+                                        x-on:click="$dispatch('modal-show', { name: 'receipt-modal' }); $wire.showReceipt({{ $transaction->id }})"
+                                        class="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition-all hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 dark:border-zinc-700 dark:bg-zinc-900/60 dark:text-zinc-300 dark:hover:border-brand-500/40 dark:hover:bg-brand-500/10 dark:hover:text-brand-300"
+                                    >
+                                        <flux:icon.printer class="size-3.5" />
+                                        Struk
+                                    </button>
+                                    @if (!$transaction->isVoided() && auth()->user()->hasAnyRole(['admin', 'owner']))
+                                        <button
+                                            type="button"
+                                            x-on:click="$wire.confirmVoid({{ $transaction->id }})"
+                                            class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-medium text-rose-600 transition-all hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:border-rose-500/30 dark:bg-zinc-900/60 dark:text-rose-400 dark:hover:bg-rose-500/10"
+                                        >
+                                            <flux:icon.trash class="size-3.5" />
+                                            Batal
+                                        </button>
+                                    @endif
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -304,11 +433,17 @@ new class extends Component {
                     'qris'     => 'bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-500/10 dark:text-violet-300 dark:ring-violet-500/30',
                     default    => 'bg-zinc-100 text-zinc-700 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:ring-zinc-700',
                 };
+                $statusStyles = $this->getStatusStyles($transaction->status);
             @endphp
-            <div class="rh-card rh-animate-in p-4" wire:key="m-tx-{{ $transaction->id }}">
+            <div class="rh-card rh-animate-in p-4 {{ $transaction->isVoided() ? 'opacity-75' : '' }}" wire:key="m-tx-{{ $transaction->id }}">
                 <div class="mb-3 flex items-start justify-between gap-3">
                     <div class="min-w-0 flex-1">
-                        <code class="rounded-md bg-zinc-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">{{ $transaction->invoice_number }}</code>
+                        <div class="flex items-center gap-2">
+                            <code class="rounded-md bg-zinc-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">{{ $transaction->invoice_number }}</code>
+                            <span class="rh-chip {{ $statusStyles }}">
+                                {{ $this->getStatusLabel($transaction->status) }}
+                            </span>
+                        </div>
                         <div class="mt-1.5 text-xs text-zinc-500">
                             {{ $transaction->created_at->format('d M Y · H:i') }}
                         </div>
@@ -323,8 +458,8 @@ new class extends Component {
                         <div class="truncate">{{ $transaction->store->name }}</div>
                         <div class="mt-0.5 truncate">Kasir: {{ $transaction->user->name }}</div>
                     </div>
-                    <div class="flex items-center gap-3 shrink-0">
-                        <span class="text-base font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="text-base font-semibold tabular-nums {{ $transaction->isVoided() ? 'text-rose-600 line-through decoration-2 dark:text-rose-400' : 'text-zinc-900 dark:text-zinc-100' }}">
                             Rp {{ number_format($transaction->grand_total, 0, ',', '.') }}
                         </span>
                         <button
@@ -335,6 +470,16 @@ new class extends Component {
                         >
                             <flux:icon.printer class="size-4" />
                         </button>
+                        @if (!$transaction->isVoided() && auth()->user()->hasAnyRole(['admin', 'owner']))
+                            <button
+                                type="button"
+                                x-on:click="$wire.confirmVoid({{ $transaction->id }})"
+                                class="inline-flex size-9 items-center justify-center rounded-lg border border-rose-200 bg-white text-rose-600 transition-all hover:bg-rose-50 dark:border-rose-500/30 dark:bg-zinc-900 dark:text-rose-400"
+                                aria-label="Batalkan transaksi"
+                            >
+                                <flux:icon.trash class="size-4" />
+                            </button>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -479,10 +624,25 @@ new class extends Component {
                     @endif
                 </div>
 
+                @if ($this->selectedTransaction->isVoided())
+                    {{-- Void Stamp --}}
+                    <div class="text-center border-2 border-rose-600 border-dashed py-3 mb-4">
+                        <p class="text-lg font-bold text-rose-600 tracking-widest">BATAL / VOID</p>
+                        <p class="text-xs text-rose-600 mt-1">{{ $this->selectedTransaction->voided_at->format('d/m/Y H:i') }}</p>
+                        <p class="text-xs text-rose-600">Oleh: {{ $this->selectedTransaction->voidedBy->name ?? '-' }}</p>
+                        <p class="text-xs text-rose-600 mt-1">{{ $this->selectedTransaction->void_reason }}</p>
+                    </div>
+                @endif
+
                 {{-- Footer --}}
                 <div class="text-center border-t border-black pt-4">
-                    <p class="text-xs">Terima kasih telah berbelanja</p>
-                    <p class="text-xs">Barang yang sudah dibeli tidak dapat ditukar/dikembalikan</p>
+                    @if ($this->selectedTransaction->isVoided())
+                        <p class="text-xs">Transaksi ini telah dibatalkan</p>
+                        <p class="text-xs">Stok telah dikembalikan ke inventory</p>
+                    @else
+                        <p class="text-xs">Terima kasih telah berbelanja</p>
+                        <p class="text-xs">Barang yang sudah dibeli tidak dapat ditukar/dikembalikan</p>
+                    @endif
                 </div>
             </div>
 
@@ -558,4 +718,56 @@ new class extends Component {
         };
     </script>
     @endscript
+
+    {{-- Void Confirmation Modal --}}
+    <flux:modal name="void-modal" class="max-w-md w-[calc(100%-2rem)] mx-4">
+        <div class="mb-4 flex items-center gap-2">
+            <div class="flex size-9 items-center justify-center rounded-lg bg-rose-50 text-rose-600 ring-1 ring-inset ring-rose-100 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/20">
+                <flux:icon.trash class="size-4" />
+            </div>
+            <div>
+                <div class="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Batalkan Transaksi</div>
+                <div class="text-[11px] text-zinc-500">Tindakan ini tidak dapat diurungkan</div>
+            </div>
+        </div>
+
+        <div class="space-y-4">
+            <div class="rounded-lg bg-amber-50 p-3 text-sm text-amber-800 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/20">
+                <div class="flex items-start gap-2">
+                    <flux:icon.exclamation-triangle class="size-4 shrink-0 mt-0.5" />
+                    <div>
+                        <p class="font-medium">Perhatian</p>
+                        <p class="mt-0.5 text-xs">Stok produk akan dikembalikan ke inventory. Pastikan alasan pembatalan tercatat dengan jelas.</p>
+                    </div>
+                </div>
+            </div>
+
+            <flux:textarea
+                wire:model="voidReason"
+                label="Alasan Pembatalan"
+                placeholder="Contoh: Salah input produk, customer batal, dll..."
+                rows="3"
+                required
+            />
+            @error('voidReason')
+                <p class="text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+            @enderror
+        </div>
+
+        <div class="mt-5 flex justify-end gap-2 border-t border-zinc-200 pt-4 dark:border-zinc-700">
+            <flux:modal.close>
+                <flux:button variant="ghost" type="button">Batal</flux:button>
+            </flux:modal.close>
+            <flux:button
+                variant="danger"
+                type="button"
+                wire:click="voidTransaction"
+            >
+                <div class="flex items-center gap-2">
+                    <flux:icon.trash class="size-4" />
+                    <span>Konfirmasi Batalkan</span>
+                </div>
+            </flux:button>
+        </div>
+    </flux:modal>
 </div>
