@@ -126,6 +126,7 @@ new class extends Component {
             'name'  => $product->name,
             'sku'   => $product->sku,
             'price' => $product->price,
+            'min_sell_price' => $product->min_sell_price ?? 0,
             'image' => $product->image,
             'stock' => $stock,
         ];
@@ -693,10 +694,14 @@ new class extends Component {
                                         <div class="mb-2.5 flex items-start justify-between gap-3">
                                             <div class="min-w-0 flex-1">
                                                 <div class="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $item['name'] }}</div>
-                                                <div class="mt-0.5 flex items-center gap-2 text-xs text-zinc-500">
+                                                <div class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-zinc-500">
                                                     <span class="font-mono">{{ $item['sku'] }}</span>
                                                     <span>·</span>
                                                     <span>Stok: {{ $item['available_stock'] }}</span>
+                                                    <span>·</span>
+                                                    <span class="font-medium text-amber-600 dark:text-amber-400">
+                                                        Min Jual: Rp {{ number_format($item['min_sell_price'] ?? 0, 0, ',', '.') }}
+                                                    </span>
                                                 </div>
                                             </div>
                                             <button
@@ -981,6 +986,11 @@ new class extends Component {
                     <p class="text-2xl font-bold tabular-nums text-brand-600 dark:text-brand-400">
                         Rp {{ number_format($previewProduct['price'], 0, ',', '.') }}
                     </p>
+                    @if (!empty($previewProduct['min_sell_price']))
+                        <p class="text-sm font-medium tabular-nums text-amber-600 dark:text-amber-400">
+                            Min Jual: Rp {{ number_format($previewProduct['min_sell_price'], 0, ',', '.') }}
+                        </p>
+                    @endif
                     <span class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold
                         {{ $previewProduct['stock'] <= 0
                             ? 'bg-rose-50 text-rose-600 ring-1 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:ring-rose-500/30'
