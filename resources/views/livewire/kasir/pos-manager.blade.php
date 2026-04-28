@@ -1055,10 +1055,13 @@ new class extends Component {
 
                 <div
                     x-data
-                    @input="let r=$event.target.value.replace(/[^0-9]/g,''); $event.target.value=r?r.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'';"
+                    @input="
+                        let r=$event.target.value.replace(/[^0-9]/g,'');
+                        $event.target.value=r?r.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'';
+                        $wire.set('serviceFee', parseInt(r) || null, false);
+                    "
                 >
                     <flux:input
-                        wire:model="serviceFee"
                         type="text"
                         label="Biaya Jasa (Rp)"
                         placeholder="0"
