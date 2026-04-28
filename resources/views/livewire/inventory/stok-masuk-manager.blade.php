@@ -13,7 +13,6 @@ new class extends Component {
     public ?int $product_id = null;
 
     public ?int $quantity = null;
-    public ?float $cost_price = null;
     public string $note = '';
     public string $reference = '';
 
@@ -45,7 +44,6 @@ new class extends Component {
         if ($product) {
             $this->product_id = $product->id;
             $this->selectedProductName = "{$product->name} ({$product->sku})";
-            $this->cost_price = $product->cost_price;
             $this->productSearch = '';
         }
     }
@@ -54,7 +52,6 @@ new class extends Component {
     {
         $this->product_id = null;
         $this->selectedProductName = '';
-        $this->cost_price = null;
         $this->productSearch = '';
     }
 
@@ -63,20 +60,12 @@ new class extends Component {
         unset($this->products);
     }
 
-    public function updatedCostPrice($value): void
-    {
-        if ($value !== null && $value !== '') {
-            $this->cost_price = floatval(str_replace('.', '', $value));
-        }
-    }
-
     public function save(): void
     {
         $validated = $this->validate([
             'product_id' => 'required|exists:products,id',
 
             'quantity' => 'required|integer|min:1',
-            'cost_price' => 'nullable|numeric|min:0',
             'reference' => 'nullable|string|max:100',
             'note' => 'nullable|string|max:500',
         ]);
@@ -86,11 +75,6 @@ new class extends Component {
         // Update stock quantity di product
         $product->stock_quantity += $this->quantity;
         $product->save();
-
-        // Update cost_price di product jika diisi dan berbeda
-        if ($this->cost_price !== null && $this->cost_price != $product->cost_price) {
-            $product->update(['cost_price' => $this->cost_price]);
-        }
 
         // Insert stock_movements
         StockMovement::create([
@@ -115,7 +99,6 @@ new class extends Component {
         $this->productSearch = '';
 
         $this->quantity = null;
-        $this->cost_price = null;
         $this->note = '';
         $this->reference = '';
         $this->resetValidation();
@@ -220,24 +203,6 @@ new class extends Component {
                         </flux:field>
                     </div>
 
-                    {{-- Cost Price --}}
-                    <div>
-                        <flux:field>
-                            <flux:label>Harga Modal (HPP) <span class="text-zinc-400 text-xs">- Opsional, update jika berubah</span></flux:label>
-                            <div
-                                x-data
-                                @input="if($event.target.matches('input')){let r=$event.target.value.replace(/[^0-9]/g,'');$event.target.value=r?r.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):''}"
-                                x-effect="{ const inp=$el.querySelector('input'); const n=parseInt($wire.cost_price)||0; if(inp&&inp!==document.activeElement) inp.value=n>0?String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'' }"
-                            >
-                                <flux:input
-                                    wire:model="cost_price"
-                                    type="text"
-                                    placeholder="Harga modal per unit"
-                                />
-                            </div>
-                            <flux:error name="cost_price" />
-                        </flux:field>
-                    </div>
 
                     {{-- Reference --}}
                     <div>
