@@ -257,14 +257,27 @@ new class extends Component {
             'name' => 'required|string|max:255',
             'category_id' => 'required|exists:categories,id',
             'sku' => 'required|string|max:50|unique:products,sku,' . $this->editingId,
-            'price' => 'required|numeric|min:0',
+            'price' => 'required|numeric|min:0|gte:cost_price',
             'cost_price' => 'required|numeric|min:0',
             'min_sell_price' => 'required|numeric|min:0|gte:cost_price|lte:price',
             'description' => 'nullable|string',
             'image' => 'nullable|image|max:2048', // max 2MB
         ];
 
-        $validated = $this->validate($rules);
+        $messages = [
+            'price.gte' => 'Harga jual tidak boleh lebih kecil dari harga modal.',
+            'min_sell_price.gte' => 'Harga jual minimum tidak boleh lebih kecil dari harga modal.',
+            'min_sell_price.lte' => 'Harga jual minimum tidak boleh lebih besar dari harga jual.',
+            'price.required' => 'Harga jual wajib diisi.',
+            'cost_price.required' => 'Harga modal wajib diisi.',
+            'min_sell_price.required' => 'Harga jual minimum wajib diisi.',
+            'name.required' => 'Nama produk wajib diisi.',
+            'category_id.required' => 'Kategori wajib dipilih.',
+            'sku.required' => 'SKU wajib diisi.',
+            'sku.unique' => 'SKU sudah dipakai produk lain.',
+        ];
+
+        $validated = $this->validate($rules, $messages);
 
         // Handle image upload/removal
         if ($this->image) {
@@ -718,11 +731,13 @@ new class extends Component {
                     x-effect="{ const inp=$el.querySelector('input'); const n=parseInt($wire.price)||0; if(inp&&inp!==document.activeElement) inp.value=n>0?String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'' }"
                 >
                     <flux:input
+                        name="price"
                         type="text"
                         label="Harga Jual"
                         placeholder="0"
                         required
                     />
+                    @error('price') <div class="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">{{ $message }}</div> @enderror
                 </div>
 
                 {{-- Harga Modal (Cost) --}}
@@ -738,11 +753,13 @@ new class extends Component {
                     x-effect="{ const inp=$el.querySelector('input'); const n=parseInt($wire.cost_price)||0; if(inp&&inp!==document.activeElement) inp.value=n>0?String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'' }"
                 >
                     <flux:input
+                        name="cost_price"
                         type="text"
                         label="Harga Modal"
                         placeholder="0"
                         required
                     />
+                    @error('cost_price') <div class="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">{{ $message }}</div> @enderror
                 </div>
 
                 {{-- Harga Jual Minimum --}}
@@ -759,12 +776,14 @@ new class extends Component {
                     class="md:col-span-2"
                 >
                     <flux:input
+                        name="min_sell_price"
                         type="text"
                         label="Harga Jual Minimum"
                         description="Batas bawah harga setelah diskon. Kasir tidak bisa menjual di bawah angka ini. Disarankan = harga modal + margin minimum (mis. 15%)."
                         placeholder="0"
                         required
                     />
+                    @error('min_sell_price') <div class="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">{{ $message }}</div> @enderror
                 </div>
 
                 {{-- Gambar --}}
