@@ -124,7 +124,7 @@ new class extends Component {
         $this->resetForm();
     }
 
-    private function resetForm(): void
+    public function resetForm(): void
     {
         $this->product_id = null;
         $this->selectedProductName = '';
