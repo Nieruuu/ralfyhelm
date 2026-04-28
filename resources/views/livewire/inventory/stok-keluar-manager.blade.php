@@ -12,7 +12,6 @@ use Livewire\Component;
 
 new class extends Component {
     public ?int $product_id = null;
-    public ?int $store_id = null;
     public ?int $quantity = null;
     public string $reason = '';
     public string $note = '';
@@ -28,11 +27,6 @@ new class extends Component {
         'stok_opname'    => 'Penyesuaian Stok Opname',
         'lainnya'        => 'Lainnya',
     ];
-
-    public function mount(): void
-    {
-        $this->store_id = auth()->user()->store_id;
-    }
 
     #[Computed]
     public function products()
@@ -51,12 +45,6 @@ new class extends Component {
     }
 
     #[Computed]
-    public function stores()
-    {
-        return Store::orderBy('name')->get(['id', 'name']);
-    }
-
-    #[Computed]
     public function currentProductStock()
     {
         if (!$this->product_id) {
@@ -69,11 +57,6 @@ new class extends Component {
     public function updatedProductSearch(): void
     {
         unset($this->products);
-    }
-
-    public function updatedStoreId(): void
-    {
-        $this->refreshCurrentStock();
     }
 
     public function selectProduct(int $productId): void
@@ -115,7 +98,7 @@ new class extends Component {
     {
         return $this->validate([
             'product_id' => 'required|exists:products,id',
-            'store_id'   => 'required|exists:stores,id',
+
             'quantity'   => 'required|integer|min:1',
             'reason'     => 'required|in:' . implode(',', array_keys($this->reasons)),
             'note'       => 'nullable|string|max:500',
@@ -141,7 +124,7 @@ new class extends Component {
 
                 StockMovement::create([
                     'product_id' => $this->product_id,
-                    'store_id'   => $this->store_id,
+                    'store_id'   => auth()->user()->store_id,
                     'user_id'    => auth()->id(),
                     'type'       => 'adjustment',
                     'quantity'   => $this->quantity,
@@ -155,15 +138,12 @@ new class extends Component {
         }
 
         $product = Product::find($this->product_id);
-        $store = Store::find($this->store_id);
 
-        Flux::toast(variant: 'success', text: "Stok keluar dicatat. {$product->name} di {$store->name} berkurang {$this->quantity} unit.");
+        Flux::toast(variant: 'success', text: "Stok keluar dicatat. {$product->name} berkurang {$this->quantity} unit.");
         $this->dispatch('modal-close', name: 'stok-keluar-confirm');
         $keepProductId = $this->product_id;
-        $keepStoreId = $this->store_id;
         $this->resetForm();
         $this->product_id = $keepProductId;
-        $this->store_id = $keepStoreId;
         if ($keepProductId) {
             $product = Product::find($keepProductId);
             if ($product) {
@@ -178,7 +158,7 @@ new class extends Component {
         $this->product_id = null;
         $this->selectedProductName = '';
         $this->productSearch = '';
-        $this->store_id = auth()->user()->store_id;
+
         $this->quantity = null;
         $this->reason = '';
         $this->note = '';
@@ -269,19 +249,6 @@ new class extends Component {
                         </flux:field>
                     </div>
 
-                    {{-- Cabang --}}
-                    <div>
-                        <flux:field>
-                            <flux:label>Cabang <span class="text-red-500">*</span></flux:label>
-                            <flux:select wire:model.live="store_id" required>
-                                <option value="">-- Pilih Cabang --</option>
-                                @foreach ($this->stores as $store)
-                                    <option value="{{ $store->id }}">{{ $store->name }}</option>
-                                @endforeach
-                            </flux:select>
-                            <flux:error name="store_id" />
-                        </flux:field>
-                    </div>
 
                     {{-- Quantity --}}
                     <div>
