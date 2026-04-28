@@ -708,11 +708,16 @@ new class extends Component {
                 {{-- Harga Jual --}}
                 <div
                     x-data
-                    @input="if($event.target.matches('input')){let r=$event.target.value.replace(/[^0-9]/g,'');$event.target.value=r?r.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):''}"
+                    @input="
+                        if($event.target.matches('input')){
+                            let r=$event.target.value.replace(/[^0-9]/g,'');
+                            $event.target.value=r?r.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'';
+                            $wire.set('price', parseInt(r) || null, false);
+                        }
+                    "
                     x-effect="{ const inp=$el.querySelector('input'); const n=parseInt($wire.price)||0; if(inp&&inp!==document.activeElement) inp.value=n>0?String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'' }"
                 >
                     <flux:input
-                        wire:model="price"
                         type="text"
                         label="Harga Jual"
                         placeholder="0"
@@ -723,11 +728,16 @@ new class extends Component {
                 {{-- Harga Modal (Cost) --}}
                 <div
                     x-data
-                    @input="if($event.target.matches('input')){let r=$event.target.value.replace(/[^0-9]/g,'');$event.target.value=r?r.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):''}"
+                    @input="
+                        if($event.target.matches('input')){
+                            let r=$event.target.value.replace(/[^0-9]/g,'');
+                            $event.target.value=r?r.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'';
+                            $wire.set('cost_price', parseInt(r) || null, false);
+                        }
+                    "
                     x-effect="{ const inp=$el.querySelector('input'); const n=parseInt($wire.cost_price)||0; if(inp&&inp!==document.activeElement) inp.value=n>0?String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'' }"
                 >
                     <flux:input
-                        wire:model="cost_price"
                         type="text"
                         label="Harga Modal"
                         placeholder="0"
@@ -738,12 +748,17 @@ new class extends Component {
                 {{-- Harga Jual Minimum --}}
                 <div
                     x-data
-                    @input="if($event.target.matches('input')){let r=$event.target.value.replace(/[^0-9]/g,'');$event.target.value=r?r.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):''}"
+                    @input="
+                        if($event.target.matches('input')){
+                            let r=$event.target.value.replace(/[^0-9]/g,'');
+                            $event.target.value=r?r.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'';
+                            $wire.set('min_sell_price', parseInt(r) || null, false);
+                        }
+                    "
                     x-effect="{ const inp=$el.querySelector('input'); const n=parseInt($wire.min_sell_price)||0; if(inp&&inp!==document.activeElement) inp.value=n>0?String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'' }"
                     class="md:col-span-2"
                 >
                     <flux:input
-                        wire:model="min_sell_price"
                         type="text"
                         label="Harga Jual Minimum"
                         description="Batas bawah harga setelah diskon. Kasir tidak bisa menjual di bawah angka ini. Disarankan = harga modal + margin minimum (mis. 15%)."
