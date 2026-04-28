@@ -720,15 +720,8 @@ new class extends Component {
 
                 {{-- Harga Jual --}}
                 <div
-                    x-data
-                    @input="
-                        if($event.target.matches('input')){
-                            let r=$event.target.value.replace(/[^0-9]/g,'');
-                            $event.target.value=r?r.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'';
-                            $wire.set('price', parseInt(r) || null, false);
-                        }
-                    "
-                    x-effect="{ const inp=$el.querySelector('input'); const n=parseInt($wire.price)||0; if(inp&&inp!==document.activeElement) inp.value=n>0?String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'' }"
+                    x-data="moneyField('price', @js((int)($price ?? 0)), true)"
+                    @input="handleInput($event)"
                 >
                     <flux:input
                         name="price"
@@ -742,15 +735,8 @@ new class extends Component {
 
                 {{-- Harga Modal (Cost) --}}
                 <div
-                    x-data
-                    @input="
-                        if($event.target.matches('input')){
-                            let r=$event.target.value.replace(/[^0-9]/g,'');
-                            $event.target.value=r?r.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'';
-                            $wire.set('cost_price', parseInt(r) || null, false);
-                        }
-                    "
-                    x-effect="{ const inp=$el.querySelector('input'); const n=parseInt($wire.cost_price)||0; if(inp&&inp!==document.activeElement) inp.value=n>0?String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'' }"
+                    x-data="moneyField('cost_price', @js((int)($cost_price ?? 0)), true)"
+                    @input="handleInput($event)"
                 >
                     <flux:input
                         name="cost_price"
@@ -764,15 +750,8 @@ new class extends Component {
 
                 {{-- Harga Jual Minimum --}}
                 <div
-                    x-data
-                    @input="
-                        if($event.target.matches('input')){
-                            let r=$event.target.value.replace(/[^0-9]/g,'');
-                            $event.target.value=r?r.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'';
-                            $wire.set('min_sell_price', parseInt(r) || null, false);
-                        }
-                    "
-                    x-effect="{ const inp=$el.querySelector('input'); const n=parseInt($wire.min_sell_price)||0; if(inp&&inp!==document.activeElement) inp.value=n>0?String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'' }"
+                    x-data="moneyField('min_sell_price', @js((int)($min_sell_price ?? 0)), true)"
+                    @input="handleInput($event)"
                     class="md:col-span-2"
                 >
                     <flux:input
