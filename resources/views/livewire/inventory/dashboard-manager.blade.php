@@ -254,11 +254,6 @@ new class extends Component {
             @if ($this->lowStockProducts->count() > 0)
                 <ul class="divide-y divide-zinc-100 dark:divide-zinc-800">
                     @foreach ($this->lowStockProducts as $product)
-                        @php
-                            $lowStocks = $product->productStocks->sortBy('quantity')->values();
-                            $lowest = $lowStocks->first();
-                            $lowestQty = $lowest?->quantity ?? 0;
-                        @endphp
                         <li
                             class="group flex items-center justify-between gap-3 py-3 transition-colors first:pt-0 last:pb-0">
                             <div class="min-w-0">
@@ -267,22 +262,16 @@ new class extends Component {
                                 <div
                                     class="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
                                     <span class="truncate">{{ $product->category?->name ?? 'Tanpa Kategori' }}</span>
-                                    @foreach ($lowStocks as $stock)
-                                        <span
-                                            class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30">
-                                            {{ $stock->store?->name ?? 'Cabang ?' }}: {{ $stock->quantity }}
-                                        </span>
-                                    @endforeach
                                 </div>
                             </div>
                             <div class="flex shrink-0 items-center gap-2">
                                 <div class="h-1.5 w-16 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
                                     <div class="h-full rounded-full bg-amber-500 transition-all duration-500"
-                                        style="width: {{ min(100, ($lowestQty / 5) * 100) }}%"></div>
+                                        style="width: {{ min(100, ($product->stock_quantity / 5) * 100) }}%"></div>
                                 </div>
                                 <span
                                     class="rh-chip bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30">
-                                    {{ $lowestQty }} unit
+                                    {{ $product->stock_quantity }} unit
                                 </span>
                             </div>
                         </li>

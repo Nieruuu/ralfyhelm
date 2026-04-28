@@ -117,11 +117,9 @@ new class extends Component {
 
     public function selectProduct(int $productId): void
     {
-        $product = Product::with(['productStocks' => function ($q) {
-            $q->where('store_id', $this->selectedStoreId);
-        }])->findOrFail($productId);
+        $product = Product::findOrFail($productId);
 
-        $stock = $product->productStocks->first()?->quantity ?? 0;
+        $stock = $product->stock_quantity ?? 0;
 
         $this->previewProduct = [
             'id'    => $product->id,
@@ -140,11 +138,9 @@ new class extends Component {
     {
         $this->assertStoreAuthorization();
 
-        $product = Product::with(['productStocks' => function ($q) {
-            $q->where('store_id', $this->selectedStoreId);
-        }])->findOrFail($productId);
+        $product = Product::findOrFail($productId);
 
-        $availableStock = $product->productStocks->first()?->quantity ?? 0;
+        $availableStock = $product->stock_quantity ?? 0;
 
         if ($availableStock <= 0) {
             Flux::toast(variant: 'danger', text: "Stok {$product->name} habis di cabang ini!");
@@ -525,7 +521,7 @@ new class extends Component {
                             <div class="search-dropdown absolute mt-2 w-full overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900" style="max-height: 300px; overflow-y: auto;">
                                 <div class="max-h-72 overflow-y-auto">
                                     @foreach ($this->products as $product)
-                                        @php $stock = $product->productStocks->first()?->quantity ?? 0; @endphp
+                                        @php $stock = $product->stock_quantity ?? 0; @endphp
                                         <button
                                             type="button"
                                             wire:click="selectProduct({{ $product->id }})"

@@ -221,7 +221,7 @@ new class extends Component {
 
     public function edit(int $id): void
     {
-        $product = Product::with('productStocks')->findOrFail($id);
+        $product = Product::findOrFail($id);
 
         $this->editingId = $product->id;
         $this->name = $product->name;
@@ -320,7 +320,7 @@ new class extends Component {
 
     public function delete(): void
     {
-        $product = Product::withSum('productStocks as total_stock', 'quantity')->findOrFail($this->deletingId);
+        $product = Product::findOrFail($this->deletingId);
 
         // Prevent deleting products that still have inventory
         if ($product->stock_quantity > 0) {
