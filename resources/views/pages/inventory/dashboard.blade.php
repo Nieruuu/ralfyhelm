@@ -58,14 +58,6 @@
                     <span class="text-[11px] font-medium leading-tight text-zinc-700 dark:text-zinc-300 sm:text-xs">Stok Keluar</span>
                 </a>
 
-                <a href="{{ route('inventory.transfer-stok') }}" wire:navigate
-                   class="group flex flex-col items-center gap-2 rounded-xl border border-zinc-200 bg-white p-3 text-center transition-all hover:border-indigo-300 hover:shadow-md dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-indigo-500/40">
-                    <div class="flex size-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100 transition-transform group-hover:scale-110 dark:bg-indigo-500/20 dark:text-indigo-400 dark:ring-indigo-500/30">
-                        <flux:icon.arrow-right-circle class="size-5" />
-                    </div>
-                    <span class="text-[11px] font-medium leading-tight text-zinc-700 dark:text-zinc-300 sm:text-xs">Transfer Stok</span>
-                </a>
-
                 <a href="{{ route('inventory.kategori') }}" wire:navigate
                    class="group flex flex-col items-center gap-2 rounded-xl border border-zinc-200 bg-white p-3 text-center transition-all hover:border-amber-300 hover:shadow-md dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-amber-500/40">
                     <div class="flex size-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-amber-100 transition-transform group-hover:scale-110 dark:bg-amber-500/10 dark:text-amber-400 dark:ring-amber-500/20">
