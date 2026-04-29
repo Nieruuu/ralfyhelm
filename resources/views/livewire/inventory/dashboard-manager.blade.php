@@ -31,7 +31,7 @@ new class extends Component {
         return Product::with('category')
             ->where('stock_quantity', '<=', 3)
             ->orderBy('stock_quantity')
-            ->limit(15)
+            ->limit(10)
             ->get();
     }
 
