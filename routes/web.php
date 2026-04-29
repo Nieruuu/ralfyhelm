@@ -80,6 +80,7 @@ Route::middleware(['auth', 'verified', '2fa.enrolled'])->group(function () {
         Route::get('/stok-keluar', function () use ($adminGate) { $adminGate(); return view('pages.inventory.stok-keluar'); })->name('stok-keluar');
         Route::get('/pergerakan-stok', function () use ($adminGate) { $adminGate(); return view('pages.inventory.pergerakan-stok'); })->name('pergerakan-stok');
         Route::get('/pengguna', function () use ($adminGate) { $adminGate(); return view('pages.inventory.pengguna'); })->name('pengguna');
+        Route::get('/riwayat-laba', function () use ($adminGate) { $adminGate(); return view('pages.inventory.riwayat-laba'); })->name('riwayat-laba');
         Route::get('/pengaturan', function () use ($adminGate) { $adminGate(); return view('pages.inventory.pengaturan'); })->name('pengaturan');
     });
 });

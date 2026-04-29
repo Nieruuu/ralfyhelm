@@ -31,7 +31,15 @@
                     <div class="flex size-10 items-center justify-center rounded-xl bg-cyan-50 text-cyan-600 ring-1 ring-cyan-100 transition-transform group-hover:scale-110 dark:bg-cyan-500/10 dark:text-cyan-400 dark:ring-cyan-500/20">
                         <flux:icon.clock class="size-5" />
                     </div>
-                    <span class="text-[11px] font-medium leading-tight text-zinc-700 dark:text-zinc-300 sm:text-xs">Riwayat</span>
+                    <span class="text-[11px] font-medium leading-tight text-zinc-700 dark:text-zinc-300 sm:text-xs">Riwayat Transaksi</span>
+                </a>
+
+                <a href="{{ route('inventory.riwayat-laba') }}" wire:navigate
+                   class="group flex flex-col items-center gap-2 rounded-xl border border-zinc-200 bg-white p-3 text-center transition-all hover:border-emerald-300 hover:shadow-md dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-emerald-500/40">
+                    <div class="flex size-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100 transition-transform group-hover:scale-110 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/20">
+                        <flux:icon.chart-bar class="size-5" />
+                    </div>
+                    <span class="text-[11px] font-medium leading-tight text-zinc-700 dark:text-zinc-300 sm:text-xs">Riwayat Laba &amp; Omset</span>
                 </a>
 
                 <a href="{{ route('inventory.produk') }}" wire:navigate

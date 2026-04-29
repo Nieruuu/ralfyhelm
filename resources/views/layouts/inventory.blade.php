@@ -42,6 +42,12 @@
                     </flux:sidebar.item>
                 </flux:sidebar.group>
 
+                <flux:sidebar.group heading="Laporan" class="grid">
+                    <flux:sidebar.item icon="chart-bar" :href="route('inventory.riwayat-laba')" :current="request()->routeIs('inventory.riwayat-laba')" wire:navigate>
+                        Riwayat Laba & Omset
+                    </flux:sidebar.item>
+                </flux:sidebar.group>
+
                 <flux:sidebar.group heading="Pengaturan" class="grid">
                     <flux:sidebar.item icon="users" :href="route('inventory.pengguna')" :current="request()->routeIs('inventory.pengguna')" wire:navigate>
                         Kelola Pengguna
