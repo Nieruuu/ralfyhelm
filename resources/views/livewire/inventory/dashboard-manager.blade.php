@@ -31,8 +31,13 @@ new class extends Component {
         return Product::with('category')
             ->where('stock_quantity', '<=', 3)
             ->orderBy('stock_quantity')
-            ->limit(10)
             ->get();
+    }
+
+    #[Computed]
+    public function totalLowStockCount(): int
+    {
+        return Product::where('stock_quantity', '<=', 3)->count();
     }
 
     #[Computed]
@@ -359,17 +364,17 @@ new class extends Component {
                     <h3 class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Stok Menipis</h3>
                     <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Produk dengan stok ≤ 3 unit</p>
                 </div>
-                @if ($this->lowStockProducts->count() > 0)
+                @if ($this->totalLowStockCount > 0)
                     <span
                         class="rh-chip bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30">
                         <span class="size-1.5 rounded-full bg-amber-500"></span>
-                        {{ $this->lowStockProducts->count() }} produk
+                        {{ $this->totalLowStockCount }} produk
                     </span>
                 @endif
             </header>
 
             @if ($this->lowStockProducts->count() > 0)
-                <ul class="divide-y divide-zinc-100 dark:divide-zinc-800">
+                <ul class="divide-y divide-zinc-100 dark:divide-zinc-800 max-h-96 overflow-y-auto pr-1">
                     @foreach ($this->lowStockProducts as $product)
                         <li
                             class="group flex items-center justify-between gap-3 py-3 transition-colors first:pt-0 last:pb-0">
