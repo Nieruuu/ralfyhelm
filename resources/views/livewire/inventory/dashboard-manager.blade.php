@@ -105,6 +105,43 @@ new class extends Component {
             default => 'zinc',
         };
     }
+
+    #[Computed]
+    public function salesTrend()
+    {
+        $days = collect(range(6, 0))->map(function ($i) {
+            $date = now()->subDays($i)->startOfDay();
+            $label = $date->format('d M');
+            $omset = Transaction::completed()->whereDate('created_at', $date)->sum('grand_total');
+            return ['label' => $label, 'omset' => (float) $omset];
+        });
+        return $days;
+    }
+
+    #[Computed]
+    public function paymentMethodDistribution()
+    {
+        $data = Transaction::completed()
+            ->whereDate('created_at', '>=', now()->subDays(30))
+            ->selectRaw('payment_method, COUNT(*) as count, SUM(grand_total) as total')
+            ->groupBy('payment_method')
+            ->get();
+
+        return $data->map(function ($row) {
+            $label = match ($row->payment_method) {
+                'cash' => 'Tunai',
+                'qris' => 'QRIS',
+                'edc' => 'Kartu',
+                default => ucfirst($row->payment_method),
+            };
+            return [
+                'method' => $row->payment_method,
+                'label' => $label,
+                'count' => (int) $row->count,
+                'total' => (float) $row->total,
+            ];
+        });
+    }
 }; ?>
 
 <div class="space-y-8">
@@ -231,6 +268,69 @@ new class extends Component {
                 </div>
             </div>
         </div>
+    </div>
+
+    {{-- Charts --}}
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        {{-- Sales Trend (Area Chart) --}}
+        <section class="rh-card rh-animate-in p-5 lg:col-span-2" style="animation-delay:180ms">
+            <header class="mb-4 flex items-center justify-between gap-3">
+                <div>
+                    <h3 class="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Tren Omset</h3>
+                    <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">7 hari terakhir</p>
+                </div>
+            </header>
+            @php
+                $trendData = $this->salesTrend;
+                $trendLabels = $trendData->pluck('label')->values()->toJson();
+                $trendSeries = $trendData->pluck('omset')->values()->toJson();
+            @endphp
+            <div
+                x-data="apexChart('area', [{ name: 'Omset', data: {{ $trendSeries }} }], {{ $trendLabels }}, {
+                    chart: { height: 260, toolbar: { show: false } },
+                    colors: ['#2563eb'],
+                    stroke: { curve: 'smooth', width: 3 },
+                    fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.05, stops: [0, 100] } },
+                })"
+                x-init="init()"
+                class="w-full"
+            ></div>
+        </section>
+
+        {{-- Payment Methods (Donut Chart) --}}
+        <section class="rh-card rh-animate-in p-5" style="animation-delay:210ms">
+            <header class="mb-4 flex items-center justify-between gap-3">
+                <div>
+                    <h3 class="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Metode Bayar</h3>
+                    <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">30 hari terakhir</p>
+                </div>
+            </header>
+            @php
+                $pmData = $this->paymentMethodDistribution;
+                $pmLabels = $pmData->pluck('label')->values()->toJson();
+                $pmSeries = $pmData->pluck('total')->values()->toJson();
+            @endphp
+            @if ($pmData->count() > 0)
+                <div
+                    x-data="apexChart('donut', {{ $pmSeries }}, {{ $pmLabels }}, {
+                        chart: { height: 260, type: 'donut' },
+                        labels: {{ $pmLabels }},
+                        plotOptions: { pie: { donut: { size: '65%' } } },
+                        dataLabels: { enabled: true, formatter: function(val) { return val.toFixed(0) + '%' } },
+                        legend: { position: 'bottom', fontSize: '11px', markers: { size: 6 } },
+                    })"
+                    x-init="init()"
+                    class="w-full"
+                ></div>
+            @else
+                <div class="flex flex-col items-center justify-center py-10 text-center">
+                    <div class="flex size-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-400 ring-1 ring-zinc-200 dark:bg-zinc-800 dark:text-zinc-500 dark:ring-zinc-700">
+                        <flux:icon.chart-pie class="size-6" />
+                    </div>
+                    <p class="mt-3 text-sm font-medium text-zinc-700 dark:text-zinc-300">Belum ada data</p>
+                </div>
+            @endif
+        </section>
     </div>
 
     {{-- Main Content Grid --}}
