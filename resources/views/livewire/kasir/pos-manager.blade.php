@@ -732,21 +732,9 @@ new class extends Component {
                                             </div>
                                             <div>
                                                 <label class="mb-1 block text-[10px] font-medium uppercase tracking-wide text-zinc-500">Harga</label>
-                                                @if (auth()->user()->hasRole('kasir'))
-                                                    <div class="h-9 flex items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 px-2 text-center text-sm tabular-nums text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800/60 dark:text-zinc-400">
-                                                        {{ number_format($item['price'], 0, ',', '.') }}
-                                                    </div>
-                                                @else
-                                                    <input
-                                                        type="text"
-                                                        value="{{ $item['price'] > 0 ? number_format($item['price'], 0, ',', '.') : '' }}"
-                                                        x-data
-                                                        @input="let r=$el.value.replace(/[^0-9]/g,''); $el.value=r?r.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'';"
-                                                        wire:change="updateCartItem({{ $index }}, 'price', $event.target.value)"
-                                                        placeholder="0"
-                                                        class="h-9 w-full rounded-lg border border-zinc-200 bg-white px-2 text-center text-sm tabular-nums text-zinc-900 transition-colors focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
-                                                    >
-                                                @endif
+                                                <div class="h-9 flex items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 px-2 text-center text-sm tabular-nums text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800/60 dark:text-zinc-400">
+                                                    {{ number_format($item['price'], 0, ',', '.') }}
+                                                </div>
                                             </div>
                                             <div>
                                                 <label class="mb-1 block text-[10px] font-medium uppercase tracking-wide text-zinc-500">Diskon/pcs</label>
