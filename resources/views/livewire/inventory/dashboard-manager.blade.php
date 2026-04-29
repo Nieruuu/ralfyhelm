@@ -31,6 +31,7 @@ new class extends Component {
         return Product::with('category')
             ->where('stock_quantity', '<=', 3)
             ->orderBy('stock_quantity')
+            ->limit(15)
             ->get();
     }
 
@@ -365,16 +366,22 @@ new class extends Component {
                     <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Produk dengan stok ≤ 3 unit</p>
                 </div>
                 @if ($this->totalLowStockCount > 0)
-                    <span
-                        class="rh-chip bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30">
-                        <span class="size-1.5 rounded-full bg-amber-500"></span>
-                        {{ $this->totalLowStockCount }} produk
-                    </span>
+                    <div class="flex items-center gap-2">
+                        <span
+                            class="rh-chip bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30">
+                            <span class="size-1.5 rounded-full bg-amber-500"></span>
+                            {{ $this->totalLowStockCount }} produk
+                        </span>
+                        <a href="{{ route('inventory.produk') }}" wire:navigate
+                            class="text-xs font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400 dark:hover:text-brand-300">
+                            Lihat semua →
+                        </a>
+                    </div>
                 @endif
             </header>
 
             @if ($this->lowStockProducts->count() > 0)
-                <ul class="divide-y divide-zinc-100 dark:divide-zinc-800 max-h-96 overflow-y-auto pr-1">
+                <ul class="divide-y divide-zinc-100 dark:divide-zinc-800">
                     @foreach ($this->lowStockProducts as $product)
                         <li
                             class="group flex items-center justify-between gap-3 py-3 transition-colors first:pt-0 last:pb-0">
