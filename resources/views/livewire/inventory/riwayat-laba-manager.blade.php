@@ -237,57 +237,60 @@ new class extends Component {
 
     {{-- Desktop Table --}}
     <div class="hidden lg:block">
-        <flux:table>
-            <flux:table.columns>
-                <flux:table.column>Periode</flux:table.column>
-                <flux:table.column class="text-right">Omset</flux:table.column>
-                <flux:table.column class="text-right">Laba</flux:table.column>
-                <flux:table.column class="text-right">Margin</flux:table.column>
-            </flux:table.columns>
-
-            <flux:table.rows>
-                @forelse ($this->periods as $row)
-                    <flux:table.row :key="$row->periode">
-                        <flux:table.cell>
-                            <span class="font-medium">{{ $row->label }}</span>
-                        </flux:table.cell>
-                        <flux:table.cell class="text-right">
-                            <span class="font-mono font-medium text-zinc-900 dark:text-zinc-100">
-                                Rp {{ number_format($row->omset, 0, ',', '.') }}
-                            </span>
-                        </flux:table.cell>
-                        <flux:table.cell class="text-right">
-                            <span class="font-mono font-medium {{ $row->laba >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
-                                Rp {{ number_format($row->laba, 0, ',', '.') }}
-                            </span>
-                        </flux:table.cell>
-                        <flux:table.cell class="text-right">
-                            <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold
-                                {{ $row->margin >= 20
-                                    ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30'
-                                    : ($row->margin >= 10
-                                        ? 'bg-sky-50 text-sky-700 ring-1 ring-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/30'
-                                        : ($row->margin > 0
-                                            ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30'
-                                            : 'bg-rose-50 text-rose-700 ring-1 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/30')) }}">
-                                <span class="size-1.5 rounded-full {{ $row->margin >= 20 ? 'bg-emerald-500' : ($row->margin >= 10 ? 'bg-sky-500' : ($row->margin > 0 ? 'bg-amber-500' : 'bg-rose-500')) }}"></span>
-                                {{ $row->margin }}%
-                            </span>
-                        </flux:table.cell>
-                    </flux:table.row>
-                @empty
-                    <flux:table.row>
-                        <flux:table.cell colspan="4" class="text-center text-zinc-500 py-8">
-                            @if ($dateFrom || $dateTo)
-                                Tidak ada data pada rentang tanggal yang dipilih
-                            @else
-                                Belum ada transaksi. Data akan muncul setelah ada penjualan.
-                            @endif
-                        </flux:table.cell>
-                    </flux:table.row>
-                @endforelse
-            </flux:table.rows>
-        </flux:table>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="border-b border-zinc-200 dark:border-zinc-700">
+                        <th class="py-3 pr-4 text-left font-medium text-zinc-500 dark:text-zinc-400">Periode</th>
+                        <th class="py-3 px-4 text-right font-medium text-zinc-500 dark:text-zinc-400">Omset</th>
+                        <th class="py-3 px-4 text-right font-medium text-zinc-500 dark:text-zinc-400">Laba</th>
+                        <th class="py-3 pl-4 text-right font-medium text-zinc-500 dark:text-zinc-400">Margin</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800">
+                    @forelse ($this->periods as $row)
+                        <tr wire:key="{{ $row->periode }}">
+                            <td class="py-3 pr-4">
+                                <span class="font-medium">{{ $row->label }}</span>
+                            </td>
+                            <td class="py-3 px-4 text-right">
+                                <span class="font-mono font-medium text-zinc-900 dark:text-zinc-100">
+                                    Rp {{ number_format($row->omset, 0, ',', '.') }}
+                                </span>
+                            </td>
+                            <td class="py-3 px-4 text-right">
+                                <span class="font-mono font-medium {{ $row->laba >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
+                                    Rp {{ number_format($row->laba, 0, ',', '.') }}
+                                </span>
+                            </td>
+                            <td class="py-3 pl-4 text-right">
+                                <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold
+                                    {{ $row->margin >= 20
+                                        ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30'
+                                        : ($row->margin >= 10
+                                            ? 'bg-sky-50 text-sky-700 ring-1 ring-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/30'
+                                            : ($row->margin > 0
+                                                ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30'
+                                                : 'bg-rose-50 text-rose-700 ring-1 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/30')) }}">
+                                    <span class="size-1.5 rounded-full {{ $row->margin >= 20 ? 'bg-emerald-500' : ($row->margin >= 10 ? 'bg-sky-500' : ($row->margin > 0 ? 'bg-amber-500' : 'bg-rose-500')) }}"></span>
+                                    {{ $row->margin }}%
+                                </span>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="py-8 text-center text-zinc-500">
+                                @if ($dateFrom || $dateTo)
+                                    Tidak ada data pada rentang tanggal yang dipilih
+                                @else
+                                    Belum ada transaksi. Data akan muncul setelah ada penjualan.
+                                @endif
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
     </div>
 
     {{-- Mobile Cards --}}
