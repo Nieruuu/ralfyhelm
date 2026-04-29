@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\Transaction;
@@ -20,7 +21,7 @@ new class extends Component {
             'profit_today' => \DB::table('transaction_items')->join('transactions', 'transaction_items.transaction_id', '=', 'transactions.id')->where('transactions.status', 'completed')->whereDate('transactions.created_at', $today)->selectRaw('SUM(transaction_items.subtotal - (transaction_items.cost_at_sale * transaction_items.quantity)) as profit')->value('profit') ?? 0,
             'profit_month' => \DB::table('transaction_items')->join('transactions', 'transaction_items.transaction_id', '=', 'transactions.id')->where('transactions.status', 'completed')->whereDate('transactions.created_at', '>=', $thisMonth)->selectRaw('SUM(transaction_items.subtotal - (transaction_items.cost_at_sale * transaction_items.quantity)) as profit')->value('profit') ?? 0,
             'transactions_today' => Transaction::completed()->whereDate('created_at', $today)->count(),
-            'low_stock_products' => Product::where('stock_quantity', '<=', 5)->count(),
+            'low_stock_products' => Product::where('stock_quantity', '<=', 3)->count(),
         ];
     }
 
@@ -28,7 +29,7 @@ new class extends Component {
     public function lowStockProducts()
     {
         return Product::with('category')
-            ->where('stock_quantity', '<=', 5)
+            ->where('stock_quantity', '<=', 3)
             ->orderBy('stock_quantity')
             ->limit(10)
             ->get();
@@ -119,26 +120,25 @@ new class extends Component {
     }
 
     #[Computed]
-    public function paymentMethodDistribution()
+    public function topCategories()
     {
-        $data = Transaction::completed()
-            ->whereDate('created_at', '>=', now()->subDays(30))
-            ->selectRaw('payment_method, COUNT(*) as count, SUM(grand_total) as total')
-            ->groupBy('payment_method')
+        $categorySales = \DB::table('transaction_items')
+            ->select('products.category_id', \DB::raw('SUM(transaction_items.quantity) as total_sold'))
+            ->join('products', 'transaction_items.product_id', '=', 'products.id')
+            ->join('transactions', 'transaction_items.transaction_id', '=', 'transactions.id')
+            ->where('transactions.status', 'completed')
+            ->whereDate('transactions.created_at', '>=', now()->subDays(30))
+            ->groupBy('products.category_id')
+            ->orderByDesc('total_sold')
+            ->limit(5)
             ->get();
 
-        return $data->map(function ($row) {
-            $label = match ($row->payment_method) {
-                'cash' => 'Tunai',
-                'qris' => 'QRIS',
-                'edc' => 'Kartu',
-                default => ucfirst($row->payment_method),
-            };
+        return $categorySales->map(function ($row) {
+            $category = \App\Models\Category::find($row->category_id);
             return [
-                'method' => $row->payment_method,
-                'label' => $label,
-                'count' => (int) $row->count,
-                'total' => (float) $row->total,
+                'id' => $row->category_id,
+                'name' => $category?->name ?? 'Tanpa Kategori',
+                'total_sold' => (int) $row->total_sold,
             ];
         });
     }
@@ -306,36 +306,34 @@ new class extends Component {
             ></div>
         </section>
 
-        {{-- Payment Methods (Donut Chart) --}}
+        {{-- Top Categories (Donut Chart) --}}
         <section class="rh-card rh-animate-in p-5" style="animation-delay:210ms">
             <header class="mb-4 flex items-center justify-between gap-3">
                 <div>
-                    <h3 class="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Metode Bayar</h3>
-                    <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">30 hari terakhir</p>
+                    <h3 class="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Kategori Terlaris</h3>
+                    <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">30 hari terakhir (qty terjual)</p>
                 </div>
             </header>
             @php
-                $pmData = $this->paymentMethodDistribution;
-                $pmLabels = $pmData->pluck('label')->values()->toJson();
-                $pmSeries = $pmData->pluck('total')->values()->toJson();
+                $catData = $this->topCategories;
             @endphp
-            @if ($pmData->count() > 0)
+            @if ($catData->count() > 0)
                 @php
-                    $pmLabelsArr = $pmData->pluck('label')->values();
-                    $pmSeriesArr = $pmData->pluck('total')->values();
+                    $catLabels = $catData->pluck('name')->values();
+                    $catSeries = $catData->pluck('total_sold')->values();
                 @endphp
                 <div
                     x-data="{ init() {
                         const chart = new ApexCharts(this.$el, {
                             chart: { type: 'donut', height: 260, fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif', toolbar: { show: false } },
-                            series: {{ $pmSeriesArr->toJson() }},
-                            labels: {{ $pmLabelsArr->toJson() }},
+                            series: {{ $catSeries->toJson() }},
+                            labels: {{ $catLabels->toJson() }},
                             plotOptions: { pie: { donut: { size: '65%' } } },
                             dataLabels: { enabled: true, formatter: function(val) { return val.toFixed(0) + '%' } },
                             legend: { position: 'bottom', fontSize: '11px', markers: { size: 6 } },
-                            tooltip: { theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light', y: { formatter: (val) => 'Rp ' + String(val).replace(/\B(?=(\d{3})+(?!\d))/g, '.') } },
+                            tooltip: { theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light', y: { formatter: (val) => val + ' unit' } },
                             grid: { borderColor: document.documentElement.classList.contains('dark') ? '#3f3f46' : '#e4e4e7' },
-                            colors: ['#2563eb', '#10b981', '#f59e0b'],
+                            colors: ['#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'],
                         });
                         chart.render();
                     }}"
@@ -359,7 +357,7 @@ new class extends Component {
             <header class="mb-5 flex items-start justify-between gap-3">
                 <div>
                     <h3 class="text-base font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Stok Menipis</h3>
-                    <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Produk dengan stok ≤ 5 unit</p>
+                    <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Produk dengan stok ≤ 3 unit</p>
                 </div>
                 @if ($this->lowStockProducts->count() > 0)
                     <span
@@ -386,7 +384,7 @@ new class extends Component {
                             <div class="flex shrink-0 items-center gap-2">
                                 <div class="h-1.5 w-16 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
                                     <div class="h-full rounded-full bg-amber-500 transition-all duration-500"
-                                        style="width: {{ min(100, ($product->stock_quantity / 5) * 100) }}%"></div>
+                                        style="width: {{ min(100, ($product->stock_quantity / 3) * 100) }}%"></div>
                                 </div>
                                 <span
                                     class="rh-chip bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30">
