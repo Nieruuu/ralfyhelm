@@ -282,17 +282,26 @@ new class extends Component {
             </header>
             @php
                 $trendData = $this->salesTrend;
-                $trendLabels = $trendData->pluck('label')->values()->toJson();
-                $trendSeries = $trendData->pluck('omset')->values()->toJson();
+                $trendLabels = $trendData->pluck('label')->values();
+                $trendSeries = $trendData->pluck('omset')->values();
             @endphp
             <div
-                x-data="apexChart('area', [{ name: 'Omset', data: {{ $trendSeries }} }], {{ $trendLabels }}, {
-                    chart: { height: 260, toolbar: { show: false } },
-                    colors: ['#2563eb'],
-                    stroke: { curve: 'smooth', width: 3 },
-                    fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.05, stops: [0, 100] } },
-                })"
-                x-init="init()"
+                x-data="{ init() {
+                    const chart = new ApexCharts(this.$el, {
+                        chart: { type: 'area', height: 260, fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif', toolbar: { show: false }, animations: { enabled: true } },
+                        series: [{ name: 'Omset', data: {{ $trendSeries->toJson() }} }],
+                        xaxis: { categories: {{ $trendLabels->toJson() }}, labels: { style: { colors: '#a1a1aa', fontSize: '11px' } }, axisBorder: { show: false }, axisTicks: { show: false } },
+                        yaxis: { labels: { style: { colors: '#a1a1aa', fontSize: '11px' }, formatter: (val) => val >= 1000000 ? (val/1000000).toFixed(1)+'jt' : val >= 1000 ? (val/1000).toFixed(0)+'rb' : val } },
+                        grid: { borderColor: document.documentElement.classList.contains('dark') ? '#3f3f46' : '#e4e4e7', strokeDashArray: 4 },
+                        tooltip: { theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light', y: { formatter: (val) => 'Rp ' + String(val).replace(/\B(?=(\d{3})+(?!\d))/g, '.') } },
+                        dataLabels: { enabled: false },
+                        stroke: { curve: 'smooth', width: 3 },
+                        fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.05, stops: [0, 100] } },
+                        colors: ['#2563eb'],
+                        legend: { show: false },
+                    });
+                    chart.render();
+                }}"
                 class="w-full"
             ></div>
         </section>
@@ -311,15 +320,25 @@ new class extends Component {
                 $pmSeries = $pmData->pluck('total')->values()->toJson();
             @endphp
             @if ($pmData->count() > 0)
+                @php
+                    $pmLabelsArr = $pmData->pluck('label')->values();
+                    $pmSeriesArr = $pmData->pluck('total')->values();
+                @endphp
                 <div
-                    x-data="apexChart('donut', {{ $pmSeries }}, {{ $pmLabels }}, {
-                        chart: { height: 260, type: 'donut' },
-                        labels: {{ $pmLabels }},
-                        plotOptions: { pie: { donut: { size: '65%' } } },
-                        dataLabels: { enabled: true, formatter: function(val) { return val.toFixed(0) + '%' } },
-                        legend: { position: 'bottom', fontSize: '11px', markers: { size: 6 } },
-                    })"
-                    x-init="init()"
+                    x-data="{ init() {
+                        const chart = new ApexCharts(this.$el, {
+                            chart: { type: 'donut', height: 260, fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif', toolbar: { show: false } },
+                            series: {{ $pmSeriesArr->toJson() }},
+                            labels: {{ $pmLabelsArr->toJson() }},
+                            plotOptions: { pie: { donut: { size: '65%' } } },
+                            dataLabels: { enabled: true, formatter: function(val) { return val.toFixed(0) + '%' } },
+                            legend: { position: 'bottom', fontSize: '11px', markers: { size: 6 } },
+                            tooltip: { theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light', y: { formatter: (val) => 'Rp ' + String(val).replace(/\B(?=(\d{3})+(?!\d))/g, '.') } },
+                            grid: { borderColor: document.documentElement.classList.contains('dark') ? '#3f3f46' : '#e4e4e7' },
+                            colors: ['#2563eb', '#10b981', '#f59e0b'],
+                        });
+                        chart.render();
+                    }}"
                     class="w-full"
                 ></div>
             @else
