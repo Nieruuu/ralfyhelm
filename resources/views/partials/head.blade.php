@@ -5,9 +5,9 @@
     {{ filled($title ?? null) ? $title . ' - ' . config('app.name', 'Laravel') : config('app.name', 'Laravel') }}
 </title>
 
-<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/images/rafly-logo.png" type="image/png" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/images/RAFLY PROYEK 2 copy-01.png">
+<link rel="apple-touch-icon" href="/images/rafly-logo.png">
 <link rel="manifest" href="/site.webmanifest">
 <meta name="theme-color" content="#2563eb">
 

@@ -1,1 +1,1 @@
-<img src="{{ asset('images/rafly project-05.png') }}" {{ $attributes }} alt="Rafly Helm" />
+<img src="{{ asset('images/rafly-logo.png') }}" {{ $attributes }} alt="Rafly Helm" style="object-fit:contain;" />
