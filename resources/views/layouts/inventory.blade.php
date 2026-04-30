@@ -7,8 +7,8 @@
         <flux:sidebar sticky collapsible="mobile" class="border-e border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
             <flux:sidebar.header>
                 <flux:sidebar.brand name="Rafly Helm" href="{{ route('inventory.dashboard') }}" wire:navigate>
-                    <x-slot name="logo" class="flex aspect-square size-8 items-center justify-center rounded-md bg-accent-content text-accent-foreground">
-                        <x-app-logo-icon class="size-5 fill-current text-white dark:text-black" />
+                    <x-slot name="logo" class="flex h-10 w-10 items-center justify-center bg-transparent">
+                        <x-app-logo-icon class="h-10 w-10" />
                     </x-slot>
                 </flux:sidebar.brand>
                 <flux:sidebar.collapse class="lg:hidden" />

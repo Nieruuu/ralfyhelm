@@ -8,8 +8,8 @@
             <flux:sidebar.toggle class="lg:hidden mr-2" icon="bars-2" inset="left" />
 
 <flux:brand name="Rafly Helm — Kasir" href="{{ route('kasir.pos') }}" wire:navigate class="max-lg:[&>div:last-child]:hidden">
-                <x-slot name="logo" class="flex aspect-square size-8 items-center justify-center rounded-md bg-accent-content text-accent-foreground">
-                    <x-app-logo-icon class="size-5 fill-current text-white dark:text-black" />
+                <x-slot name="logo" class="flex h-10 w-10 items-center justify-center bg-transparent">
+                    <x-app-logo-icon class="h-10 w-10" />
                 </x-slot>
             </flux:brand>
 
@@ -104,8 +104,8 @@
         <flux:sidebar collapsible="mobile" sticky class="lg:hidden border-e border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
             <flux:sidebar.header>
                 <flux:sidebar.brand name="Rafly Helm — Kasir" href="{{ route('kasir.pos') }}" wire:navigate>
-                    <x-slot name="logo" class="flex aspect-square size-8 items-center justify-center rounded-md bg-accent-content text-accent-foreground">
-                        <x-app-logo-icon class="size-5 fill-current text-white dark:text-black" />
+                    <x-slot name="logo" class="flex h-10 w-10 items-center justify-center bg-transparent">
+                        <x-app-logo-icon class="h-10 w-10" />
                     </x-slot>
                 </flux:sidebar.brand>
                 <flux:sidebar.collapse class="in-data-flux-sidebar-on-desktop:not-in-data-flux-sidebar-collapsed-desktop:-mr-2" />
