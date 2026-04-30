@@ -5,11 +5,11 @@
     {{ filled($title ?? null) ? $title . ' - ' . config('app.name', 'Laravel') : config('app.name', 'Laravel') }}
 </title>
 
-<link rel="icon" href="/favicon.ico?v=20260430" sizes="32x32 48x48">
-<link rel="icon" href="/images/rafly-app-icon-192.png?v=20260430" type="image/png" sizes="192x192">
-<link rel="icon" href="/images/rafly-app-icon-512.png?v=20260430" type="image/png" sizes="512x512">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20260430">
-<link rel="manifest" href="/site.webmanifest?v=20260430">
+<link rel="icon" href="/favicon.ico?v=20260430b" sizes="32x32 48x48">
+<link rel="icon" href="/images/rafly-app-icon-192.png?v=20260430b" type="image/png" sizes="192x192">
+<link rel="icon" href="/images/rafly-app-icon-512.png?v=20260430b" type="image/png" sizes="512x512">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20260430b">
+<link rel="manifest" href="/site.webmanifest?v=20260430b">
 <meta name="theme-color" content="#2563eb">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Rafly Helm">
