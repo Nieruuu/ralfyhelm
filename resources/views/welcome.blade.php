@@ -6,10 +6,11 @@
 
         <title>{{ __('Welcome') }} - {{ config('app.name', 'Laravel') }}</title>
 
-        <link rel="icon" href="/images/rafly-app-icon-192.png" type="image/png" sizes="192x192">
-        <link rel="icon" href="/images/rafly-app-icon-512.png" type="image/png" sizes="512x512">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-        <link rel="manifest" href="/site.webmanifest">
+        <link rel="icon" href="/favicon.ico?v=20260430" sizes="32x32 48x48">
+        <link rel="icon" href="/images/rafly-app-icon-192.png?v=20260430" type="image/png" sizes="192x192">
+        <link rel="icon" href="/images/rafly-app-icon-512.png?v=20260430" type="image/png" sizes="512x512">
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=20260430">
+        <link rel="manifest" href="/site.webmanifest?v=20260430">
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.googleapis.com">
