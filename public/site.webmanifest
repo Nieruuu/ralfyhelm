@@ -2,7 +2,7 @@
     "name": "Rafly Helm",
     "short_name": "Rafly Helm",
     "description": "Sistem POS Rafly Helm",
-    "id": "/?v=20260430b",
+    "id": "/?v=20260430c",
     "start_url": "/",
     "scope": "/",
     "display": "standalone",
@@ -10,13 +10,13 @@
     "theme_color": "#2563eb",
     "icons": [
         {
-            "src": "/images/rafly-app-icon-192.png?v=20260430b",
+            "src": "/images/rafly-app-icon-192.png?v=20260430c",
             "sizes": "192x192",
             "type": "image/png",
             "purpose": "any maskable"
         },
         {
-            "src": "/images/rafly-app-icon-512.png?v=20260430b",
+            "src": "/images/rafly-app-icon-512.png?v=20260430c",
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "any maskable"
