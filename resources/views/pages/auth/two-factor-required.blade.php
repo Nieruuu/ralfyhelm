@@ -1,6 +1,7 @@
 <?php
 
 use Flux\Flux;
+use App\Services\TrustedDeviceService;
 use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
 use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
 use Livewire\Attributes\Layout;
@@ -23,6 +24,8 @@ new #[Layout('layouts.auth.simple')] #[Title('Aktifkan 2FA')] class extends Comp
 
     #[Validate('required|string|size:6|regex:/^[0-9]+$/', onUpdate: false)]
     public string $code = '';
+
+    public bool $trustDevice = true;
 
     public function mount(EnableTwoFactorAuthentication $enableTwoFactorAuthentication): void
     {
@@ -69,7 +72,10 @@ new #[Layout('layouts.auth.simple')] #[Title('Aktifkan 2FA')] class extends Comp
         $this->resetErrorBag();
     }
 
-    public function confirm(ConfirmTwoFactorAuthentication $confirmTwoFactorAuthentication): void
+    public function confirm(
+        ConfirmTwoFactorAuthentication $confirmTwoFactorAuthentication,
+        TrustedDeviceService $trustedDeviceService,
+    ): void
     {
         $this->validate();
 
@@ -81,6 +87,10 @@ new #[Layout('layouts.auth.simple')] #[Title('Aktifkan 2FA')] class extends Comp
         }
 
         $user = auth()->user()->fresh();
+
+        if ($this->trustDevice && ! $trustedDeviceService->validateCookie($user, request())) {
+            $trustedDeviceService->issue($user, request());
+        }
 
         if ($user->two_factor_recovery_codes) {
             $this->recoveryCodes = json_decode(decrypt($user->two_factor_recovery_codes), true);
@@ -187,6 +197,17 @@ new #[Layout('layouts.auth.simple')] #[Title('Aktifkan 2FA')] class extends Comp
                 @error('code')
                     <flux:text color="red" class="text-center">{{ $message }}</flux:text>
                 @enderror
+
+                <label class="flex items-start justify-center gap-2 cursor-pointer">
+                    <input
+                        type="checkbox"
+                        wire:model="trustDevice"
+                        class="mt-0.5 rounded border-zinc-300 text-indigo-600 shadow-sm focus:ring-indigo-500 dark:border-zinc-600 dark:bg-zinc-800"
+                    />
+                    <span class="text-sm text-zinc-600 dark:text-zinc-400">
+                        Percayai perangkat ini (tidak perlu OTP lagi di device ini)
+                    </span>
+                </label>
 
                 <div class="flex items-center gap-3">
                     <flux:button type="button" variant="outline" class="flex-1" wire:click="backToQr">
