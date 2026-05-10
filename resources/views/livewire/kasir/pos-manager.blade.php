@@ -1031,12 +1031,6 @@ new class extends Component {
                         </div>
                     </div>
                 </div>
-
-                <flux:modal.close>
-                    <flux:button type="button" variant="ghost" size="sm" aria-label="Tutup modal pilih produk">
-                        <flux:icon.x-mark class="size-4" />
-                    </flux:button>
-                </flux:modal.close>
             </div>
 
             <div class="grid min-h-0 flex-1 gap-4 overflow-hidden lg:grid-cols-[17rem_1fr]">
