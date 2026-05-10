@@ -165,6 +165,12 @@ new class extends Component {
         unset($this->categoryBrowserProducts);
     }
 
+    public function updatedCategoryBrowserCategoryId(): void
+    {
+        $this->categoryBrowserSearch = '';
+        unset($this->categoryBrowserProducts);
+    }
+
     #[Computed]
     public function stores()
     {
@@ -1017,8 +1023,8 @@ new class extends Component {
     </div>
 
     {{-- Modal Pilih Produk Berdasarkan Kategori --}}
-    <flux:modal name="pilih-produk-kategori" class="w-[calc(100vw-0.75rem)] max-w-6xl sm:w-[calc(100vw-2rem)]">
-        <div class="flex max-h-[calc(100dvh-1rem)] flex-col gap-3 overflow-hidden sm:max-h-[calc(100vh-3rem)] sm:gap-4">
+    <flux:modal name="pilih-produk-kategori" class="w-[calc(100vw-0.75rem)] max-w-6xl overflow-hidden sm:w-[calc(100vw-2rem)]">
+        <div class="flex max-h-[calc(100dvh-1rem)] min-w-0 flex-col gap-3 overflow-hidden sm:max-h-[calc(100vh-3rem)] sm:gap-4">
             <div class="flex shrink-0 flex-col gap-3 border-b border-zinc-200 pb-3 pr-8 dark:border-zinc-700 sm:flex-row sm:items-start sm:justify-between sm:pb-4 sm:pr-10">
                 <div class="min-w-0">
                     <div class="mb-1 flex items-center gap-2">
@@ -1033,9 +1039,9 @@ new class extends Component {
                 </div>
             </div>
 
-            <div class="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-3 overflow-hidden lg:grid-cols-[17rem_1fr] lg:grid-rows-none lg:gap-4">
+            <div class="grid min-h-0 min-w-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-3 overflow-hidden lg:grid-cols-[17rem_minmax(0,1fr)] lg:grid-rows-none lg:gap-4">
                 {{-- Category list --}}
-                <div class="min-h-0 rounded-xl border border-zinc-200 bg-zinc-50 p-2 dark:border-zinc-700 dark:bg-zinc-900/60 lg:flex lg:flex-col">
+                <div class="min-h-0 min-w-0 rounded-xl border border-zinc-200 bg-zinc-50 p-2 dark:border-zinc-700 dark:bg-zinc-900/60 lg:flex lg:flex-col">
                     <div class="mb-2 flex items-center justify-between gap-2 px-2">
                         <div class="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
                             Kategori
@@ -1045,7 +1051,19 @@ new class extends Component {
                         </div>
                     </div>
 
-                    <div class="flex gap-2 overflow-x-auto pb-1 lg:min-h-0 lg:flex-1 lg:flex-col lg:gap-0 lg:space-y-1 lg:overflow-x-hidden lg:overflow-y-auto lg:pb-0 lg:pr-1">
+                    <div class="lg:hidden">
+                        <flux:select wire:model.live="categoryBrowserCategoryId" class="w-full">
+                            @forelse ($this->categories as $category)
+                                <option value="{{ $category->id }}">
+                                    {{ $category->name }} ({{ $category->products_count }})
+                                </option>
+                            @empty
+                                <option value="">Belum ada kategori</option>
+                            @endforelse
+                        </flux:select>
+                    </div>
+
+                    <div class="hidden lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:space-y-1 lg:overflow-y-auto lg:pr-1">
                         @forelse ($this->categories as $category)
                             @php $activeCategory = (int) $categoryBrowserCategoryId === (int) $category->id; @endphp
                             <button
@@ -1053,7 +1071,7 @@ new class extends Component {
                                 wire:click="selectCategoryInBrowser({{ $category->id }})"
                                 wire:loading.attr="disabled"
                                 wire:target="selectCategoryInBrowser"
-                                class="flex min-h-10 min-w-[9.5rem] flex-none items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors lg:w-full lg:min-w-0
+                                class="flex min-h-10 w-full min-w-0 items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors
                                     {{ $activeCategory
                                         ? 'bg-white text-brand-700 shadow-sm ring-1 ring-brand-200 dark:bg-brand-500/15 dark:text-brand-300 dark:ring-brand-500/30'
                                         : 'text-zinc-600 hover:bg-white hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100' }}"
@@ -1072,7 +1090,7 @@ new class extends Component {
                 </div>
 
                 {{-- Product browser --}}
-                <div class="flex min-h-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
+                <div class="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
                     <div class="shrink-0 border-b border-zinc-200 p-3 dark:border-zinc-700">
                         @php $selectedCategory = $this->categories->firstWhere('id', $categoryBrowserCategoryId); @endphp
                         <div class="mb-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
