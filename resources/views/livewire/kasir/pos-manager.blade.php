@@ -617,17 +617,17 @@ new class extends Component {
                     </div>
 
                     {{-- Browse by Category Button --}}
-                    <div class="shrink-0">
+                    <div class="w-full shrink-0 sm:w-auto">
                         <flux:button
                             type="button"
                             variant="outline"
                             size="sm"
                             x-on:click="$dispatch('modal-show', { name: 'pilih-produk-kategori' }); $wire.openCategoryBrowser()"
-                            class="inline-flex h-10 items-center gap-2 whitespace-nowrap border-brand-200 bg-brand-50 text-brand-700 hover:border-brand-300 hover:bg-brand-100 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-300 dark:hover:bg-brand-500/20"
+                            class="inline-flex h-11 w-full items-center justify-center gap-2 whitespace-nowrap border-brand-200 bg-brand-50 text-brand-700 hover:border-brand-300 hover:bg-brand-100 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-300 dark:hover:bg-brand-500/20 sm:h-10 sm:w-auto"
                         >
                             <flux:icon.squares-2x2 class="size-4 shrink-0" />
                             <span class="hidden sm:inline">Pilih dari Kategori</span>
-                            <span class="sm:hidden">Kategori</span>
+                            <span class="sm:hidden">Pilih Kategori</span>
                         </flux:button>
                     </div>
 
@@ -1017,9 +1017,9 @@ new class extends Component {
     </div>
 
     {{-- Modal Pilih Produk Berdasarkan Kategori --}}
-    <flux:modal name="pilih-produk-kategori" class="w-[calc(100vw-1rem)] max-w-6xl sm:w-[calc(100vw-2rem)]">
-        <div class="flex max-h-[calc(100vh-3rem)] flex-col gap-4 overflow-hidden">
-            <div class="flex shrink-0 flex-col gap-3 border-b border-zinc-200 pb-4 dark:border-zinc-700 sm:flex-row sm:items-start sm:justify-between">
+    <flux:modal name="pilih-produk-kategori" class="w-[calc(100vw-0.75rem)] max-w-6xl sm:w-[calc(100vw-2rem)]">
+        <div class="flex max-h-[calc(100dvh-1rem)] flex-col gap-3 overflow-hidden sm:max-h-[calc(100vh-3rem)] sm:gap-4">
+            <div class="flex shrink-0 flex-col gap-3 border-b border-zinc-200 pb-3 pr-8 dark:border-zinc-700 sm:flex-row sm:items-start sm:justify-between sm:pb-4 sm:pr-10">
                 <div class="min-w-0">
                     <div class="mb-1 flex items-center gap-2">
                         <div class="flex size-9 items-center justify-center rounded-lg bg-brand-50 text-brand-600 ring-1 ring-brand-100 dark:bg-brand-500/10 dark:text-brand-300 dark:ring-brand-500/20">
@@ -1033,9 +1033,9 @@ new class extends Component {
                 </div>
             </div>
 
-            <div class="grid min-h-0 flex-1 gap-4 overflow-hidden lg:grid-cols-[17rem_1fr]">
+            <div class="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] gap-3 overflow-hidden lg:grid-cols-[17rem_1fr] lg:grid-rows-none lg:gap-4">
                 {{-- Category list --}}
-                <div class="flex min-h-0 flex-col rounded-xl border border-zinc-200 bg-zinc-50 p-2 dark:border-zinc-700 dark:bg-zinc-900/60">
+                <div class="min-h-0 rounded-xl border border-zinc-200 bg-zinc-50 p-2 dark:border-zinc-700 dark:bg-zinc-900/60 lg:flex lg:flex-col">
                     <div class="mb-2 flex items-center justify-between gap-2 px-2">
                         <div class="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
                             Kategori
@@ -1045,7 +1045,7 @@ new class extends Component {
                         </div>
                     </div>
 
-                    <div class="max-h-44 min-h-0 flex-1 space-y-1 overflow-y-auto pr-1 lg:max-h-none">
+                    <div class="flex gap-2 overflow-x-auto pb-1 lg:min-h-0 lg:flex-1 lg:flex-col lg:gap-0 lg:space-y-1 lg:overflow-x-hidden lg:overflow-y-auto lg:pb-0 lg:pr-1">
                         @forelse ($this->categories as $category)
                             @php $activeCategory = (int) $categoryBrowserCategoryId === (int) $category->id; @endphp
                             <button
@@ -1053,7 +1053,7 @@ new class extends Component {
                                 wire:click="selectCategoryInBrowser({{ $category->id }})"
                                 wire:loading.attr="disabled"
                                 wire:target="selectCategoryInBrowser"
-                                class="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors
+                                class="flex min-h-10 min-w-[9.5rem] flex-none items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors lg:w-full lg:min-w-0
                                     {{ $activeCategory
                                         ? 'bg-white text-brand-700 shadow-sm ring-1 ring-brand-200 dark:bg-brand-500/15 dark:text-brand-300 dark:ring-brand-500/30'
                                         : 'text-zinc-600 hover:bg-white hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100' }}"
@@ -1072,7 +1072,7 @@ new class extends Component {
                 </div>
 
                 {{-- Product browser --}}
-                <div class="flex min-h-[24rem] flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900 lg:min-h-0">
+                <div class="flex min-h-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
                     <div class="shrink-0 border-b border-zinc-200 p-3 dark:border-zinc-700">
                         @php $selectedCategory = $this->categories->firstWhere('id', $categoryBrowserCategoryId); @endphp
                         <div class="mb-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
@@ -1120,9 +1120,9 @@ new class extends Component {
                                         x-on:click="$dispatch('modal-close', { name: 'pilih-produk-kategori' }); $wire.selectProduct({{ $product->id }})"
                                         @disabled($stock <= 0)
                                         aria-label="Pilih produk {{ $product->name }}"
-                                        class="group overflow-hidden rounded-xl border border-zinc-200 bg-white text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:hover:border-brand-500/50"
+                                        class="group flex overflow-hidden rounded-xl border border-zinc-200 bg-white text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-800 dark:hover:border-brand-500/50 sm:block"
                                     >
-                                        <div class="relative aspect-[4/3] bg-zinc-100 dark:bg-zinc-900">
+                                        <div class="relative h-28 w-24 shrink-0 bg-zinc-100 dark:bg-zinc-900 sm:aspect-[4/3] sm:h-auto sm:w-full">
                                             @if ($product->image)
                                                 <img src="{{ Storage::url($product->image) }}" alt="{{ $product->name }}" class="h-full w-full object-cover">
                                             @else
@@ -1138,7 +1138,7 @@ new class extends Component {
                                             @endif
                                         </div>
 
-                                        <div class="space-y-2 p-3">
+                                        <div class="min-w-0 flex-1 space-y-2 p-3">
                                             <div>
                                                 <div class="line-clamp-2 min-h-10 text-sm font-semibold leading-tight text-zinc-900 dark:text-zinc-100">
                                                     {{ $product->name }}
