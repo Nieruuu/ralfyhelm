@@ -1,0 +1,117 @@
+﻿<mxfile host="app.diagrams.net" modified="2026-06-20T00:00:00.000Z" agent="Codex" version="24.7.17" type="device">
+  <diagram id="activity-analisis-ai-gmail" name="Activity Diagram Melihat Hasil Analisis Penjualan Berbasis AI">
+    <mxGraphModel dx="1434" dy="1972" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="1700" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <mxCell id="title" value="Activity Diagram Melihat Hasil Analisis Penjualan Berbasis AI" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="20" y="10" width="520" height="20" as="geometry" />
+        </mxCell>
+
+        <mxCell id="frame" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="0" y="35" width="1110" height="1565" as="geometry" />
+        </mxCell>
+        <mxCell id="header-system" value="Sistem Workflow Automation" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="0" y="35" width="370" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="header-gmail" value="Gmail" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="370" y="35" width="370" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="header-owner" value="Owner" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="740" y="35" width="370" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="divider-1" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;" edge="1" parent="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="370" y="60" as="sourcePoint" />
+            <mxPoint x="370" y="1600" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="divider-2" value="" style="endArrow=none;html=1;rounded=0;strokeColor=#000000;" edge="1" parent="1">
+          <mxGeometry width="50" height="50" relative="1" as="geometry">
+            <mxPoint x="740" y="60" as="sourcePoint" />
+            <mxPoint x="740" y="1600" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <mxCell id="start" value="" style="ellipse;html=1;shape=startState;fillColor=#000000;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="174" y="85" width="22" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="s_schedule" value="Workflow n8n berjalan&lt;br&gt;sesuai jadwal laporan" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="70" y="135" width="230" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="s_query" value="Sistem mengambil data&lt;br&gt;penjualan dari MySQL" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="70" y="245" width="230" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="s_format" value="Sistem memformat data&lt;br&gt;omset, laba, margin, dan cabang" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="55" y="355" width="260" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="s_gemini" value="Sistem mengirim data&lt;br&gt;ke Google Gemini" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="70" y="475" width="230" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="s_analysis" value="Gemini menghasilkan&lt;br&gt;ringkasan dan rekomendasi" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="70" y="585" width="230" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="s_email" value="Sistem menyusun email&lt;br&gt;laporan analisis penjualan" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="55" y="695" width="260" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="g_receive" value="Gmail menerima email&lt;br&gt;laporan dari sistem" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="440" y="695" width="230" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="d_sent" value="Email&lt;br&gt;terkirim?" style="rhombus;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="490" y="825" width="130" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="s_error" value="Workflow mencatat error&lt;br&gt;pengiriman laporan" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="70" y="950" width="230" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="u_open_gmail" value="Owner membuka Gmail" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="815" y="950" width="220" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="g_inbox" value="Gmail menampilkan&lt;br&gt;kotak masuk" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="440" y="1060" width="230" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="u_find_email" value="Owner membuka email&lt;br&gt;laporan analisis penjualan" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="800" y="1060" width="250" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="d_found" value="Email laporan&lt;br&gt;ditemukan?" style="rhombus;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="490" y="1190" width="130" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="g_not_found" value="Gmail menampilkan pesan&lt;br&gt;email belum tersedia" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="440" y="1320" width="230" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="g_show_email" value="Gmail menampilkan isi email:&lt;br&gt;ringkasan AI dan rekomendasi" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="420" y="1425" width="270" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="u_read" value="Owner membaca hasil analisis&lt;br&gt;penjualan berbasis AI" style="rounded=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="800" y="1425" width="250" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="end_ok" value="" style="ellipse;html=1;shape=endState;fillColor=#000000;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="912" y="1550" width="26" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="end_error" value="" style="ellipse;html=1;shape=endState;fillColor=#000000;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="172" y="1065" width="26" height="26" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e_start_schedule" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#000000;" edge="1" parent="1" source="start" target="s_schedule"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_schedule_query" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#000000;" edge="1" parent="1" source="s_schedule" target="s_query"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_query_format" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#000000;" edge="1" parent="1" source="s_query" target="s_format"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_format_gemini" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#000000;" edge="1" parent="1" source="s_format" target="s_gemini"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_gemini_analysis" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#000000;" edge="1" parent="1" source="s_gemini" target="s_analysis"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_analysis_email" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#000000;" edge="1" parent="1" source="s_analysis" target="s_email"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_email_gmail" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#000000;" edge="1" parent="1" source="s_email" target="g_receive"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_receive_sent" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#000000;" edge="1" parent="1" source="g_receive" target="d_sent"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_sent_no" value="Tidak" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#000000;" edge="1" parent="1" source="d_sent" target="s_error"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_error_end" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#000000;" edge="1" parent="1" source="s_error" target="end_error"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_sent_yes" value="Ya" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#000000;" edge="1" parent="1" source="d_sent" target="u_open_gmail"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_open_inbox" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#000000;" edge="1" parent="1" source="u_open_gmail" target="g_inbox"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_inbox_find" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#000000;" edge="1" parent="1" source="g_inbox" target="u_find_email"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_find_found" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#000000;" edge="1" parent="1" source="u_find_email" target="d_found"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_found_no" value="Tidak" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#000000;" edge="1" parent="1" source="d_found" target="g_not_found"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_not_found_back" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#000000;" edge="1" parent="1" source="g_not_found" target="u_open_gmail"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_found_yes" value="Ya" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#000000;" edge="1" parent="1" source="d_found" target="g_show_email"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_show_read" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#000000;" edge="1" parent="1" source="g_show_email" target="u_read"><mxGeometry relative="1" as="geometry" /></mxCell>
+        <mxCell id="e_read_end" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;strokeColor=#000000;" edge="1" parent="1" source="u_read" target="end_ok"><mxGeometry relative="1" as="geometry" /></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

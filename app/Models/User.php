@@ -54,9 +54,9 @@ class User extends Authenticatable
         return $this->hasMany(TrustedDevice::class);
     }
 
-    public function isAdmin(): bool
+    public function isOwner(): bool
     {
-        return $this->hasRole('admin');
+        return $this->hasRole('owner');
     }
 
     public function isKasir(): bool

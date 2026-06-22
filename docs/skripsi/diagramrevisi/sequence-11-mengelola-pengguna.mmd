@@ -1,0 +1,65 @@
+sequenceDiagram
+    autonumber
+    actor Owner
+    participant UI as Halaman Pengguna
+    participant Pengguna as PenggunaManager
+    participant User as User Model
+    participant Role as Role Model
+    participant Store as Store Model
+    participant Hash as Hash Service
+    participant DB as Database
+
+    Owner->>UI: Buka menu Pengguna
+    UI->>Pengguna: users(), roles(), stores()
+    Pengguna->>User: Query user dengan role dan store
+    User->>DB: SELECT users
+    Pengguna->>Role: Ambil role owner dan kasir
+    Role->>DB: SELECT roles
+    Pengguna->>Store: Ambil daftar cabang
+    Store->>DB: SELECT stores
+    DB-->>UI: Daftar pengguna, role, cabang
+
+    alt Tambah pengguna
+        Owner->>UI: Klik Tambah Pengguna
+        UI->>Pengguna: create()
+        Owner->>UI: Isi nama, email, password, role, cabang
+        UI->>Pengguna: save()
+        Pengguna->>Pengguna: Validasi email unik, role, cabang kasir, password
+        alt Data valid
+            Pengguna->>Hash: Hash password
+            Pengguna->>User: create(data)
+            User->>DB: INSERT users
+            Pengguna->>Role: assignRole(role)
+            Role->>DB: INSERT model_has_roles
+            Pengguna-->>UI: Notifikasi berhasil
+        else Data tidak valid
+            Pengguna-->>UI: Tampilkan pesan validasi
+        end
+    else Ubah pengguna
+        Owner->>UI: Pilih edit
+        UI->>Pengguna: edit(id)
+        Pengguna->>User: findOrFail(id)
+        User->>DB: SELECT user
+        Owner->>UI: Ubah data
+        UI->>Pengguna: save()
+        Pengguna->>User: Cek aturan owner terakhir
+        alt Aturan terpenuhi
+            Pengguna->>User: update(data)
+            User->>DB: UPDATE users
+            Pengguna->>Role: syncRoles(role)
+            Role->>DB: UPDATE model_has_roles
+            Pengguna-->>UI: Notifikasi berhasil
+        else Melanggar aturan
+            Pengguna-->>UI: Tampilkan pesan penolakan
+        end
+    else Hapus pengguna
+        Owner->>UI: Pilih hapus
+        UI->>Pengguna: delete()
+        Pengguna->>User: Cek bukan akun sendiri, bukan owner terakhir, tidak punya transaksi
+        alt Boleh dihapus
+            User->>DB: DELETE users
+            Pengguna-->>UI: Notifikasi berhasil
+        else Tidak boleh dihapus
+            Pengguna-->>UI: Tampilkan pesan penolakan
+        end
+    end

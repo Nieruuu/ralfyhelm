@@ -6,7 +6,7 @@
         </a>
     </div>
     <flux:heading size="xl">Kelola Pengguna</flux:heading>
-    <flux:subheading>Tambah, edit, dan hapus akun admin, owner, dan kasir</flux:subheading>
+    <flux:subheading>Tambah, edit, dan hapus akun owner dan kasir</flux:subheading>
 
     <div class="mt-6">
         <livewire:inventory.pengguna-manager />

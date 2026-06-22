@@ -11,11 +11,6 @@ class RoleSeeder extends Seeder
     {
         // Pastikan semua role pakai guard 'web'
         Role::firstOrCreate(
-            ['name' => 'admin', 'guard_name' => 'web'],
-            ['name' => 'admin']
-        );
-        
-        Role::firstOrCreate(
             ['name' => 'kasir', 'guard_name' => 'web'],
             ['name' => 'kasir']
         );

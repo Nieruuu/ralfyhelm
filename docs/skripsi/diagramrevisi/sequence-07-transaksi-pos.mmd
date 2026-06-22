@@ -1,0 +1,57 @@
+sequenceDiagram
+    autonumber
+    actor Pengguna as Owner atau Kasir
+    participant UI as Halaman POS
+    participant POS as PosManager
+    participant Product as Product Model
+    participant Transaction as Transaction Model
+    participant Item as TransactionItem Model
+    participant Movement as StockMovement Model
+    participant DB as Database
+
+    Pengguna->>UI: Buka halaman POS
+    UI->>POS: mount()
+    POS->>DB: Ambil user, role, store
+    DB-->>POS: Hak akses cabang
+    POS-->>UI: Nomor invoice sementara
+    Pengguna->>UI: Cari produk atau pilih kategori
+    UI->>POS: products() atau categoryBrowserProducts()
+    POS->>Product: Query produk
+    Product->>DB: SELECT products
+    DB-->>UI: Daftar produk
+    Pengguna->>UI: Pilih produk
+    UI->>POS: selectProduct(productId)
+    POS->>Product: findOrFail(productId)
+    Product->>DB: SELECT product
+    DB-->>UI: Preview produk dan stok
+    Pengguna->>UI: Tambahkan ke keranjang
+    UI->>POS: addToCart(productId)
+    POS->>Product: Cek stock_quantity
+    POS->>POS: Hitung subtotal, diskon, service fee, grand total
+    Pengguna->>UI: Atur jumlah, diskon, jasa, metode pembayaran
+    UI->>POS: updateCartItem() dan updatedPaymentMethod()
+    POS->>POS: Hitung total dan kembalian
+    Pengguna->>UI: Klik bayar
+    UI->>POS: processTransaction()
+    POS->>POS: Validasi keranjang, stok, minimum harga, pembayaran
+    alt Valid
+        POS->>DB: BEGIN TRANSACTION
+        loop Setiap item produk
+            POS->>Product: lockForUpdate dan cek stok
+            Product->>DB: SELECT products FOR UPDATE
+        end
+        POS->>Transaction: create()
+        Transaction->>DB: INSERT transactions
+        loop Setiap item keranjang
+            POS->>Item: create()
+            Item->>DB: INSERT transaction_items
+            POS->>Product: Kurangi stock_quantity
+            Product->>DB: UPDATE products
+            POS->>Movement: create(type out, reference invoice)
+            Movement->>DB: INSERT stock_movements
+        end
+        POS->>DB: COMMIT
+        POS-->>UI: Notifikasi berhasil dan reset transaksi
+    else Tidak valid
+        POS-->>UI: Tampilkan pesan kesalahan
+    end

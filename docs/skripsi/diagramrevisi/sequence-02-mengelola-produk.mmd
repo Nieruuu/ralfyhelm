@@ -1,0 +1,56 @@
+sequenceDiagram
+    autonumber
+    actor Owner
+    participant UI as Halaman Produk
+    participant Produk as ProdukManager
+    participant Category as Category Model
+    participant Product as Product Model
+    participant Storage as Public Storage
+    participant DB as Database
+
+    Owner->>UI: Buka menu Produk
+    UI->>Produk: Muat daftar produk dan kategori
+    Produk->>Product: Query produk dengan filter pencarian, kategori, status
+    Product->>DB: SELECT products LEFT JOIN categories
+    DB-->>Product: Data produk
+    Product-->>UI: Daftar produk
+
+    alt Tambah produk
+        Owner->>UI: Klik Tambah Produk
+        UI->>Produk: create()
+        Produk->>Produk: Generate SKU
+        Owner->>UI: Isi kategori, nama, harga, minimum, gambar
+        UI->>Produk: save()
+        Produk->>Category: Validasi category_id
+        Produk->>Product: Validasi SKU unik dan aturan harga
+        alt Data valid
+            Produk->>Storage: Simpan gambar produk bila ada
+            Produk->>Product: create(validatedData)
+            Product->>DB: INSERT products
+            DB-->>Product: Produk tersimpan
+            Produk-->>UI: Notifikasi berhasil dan refresh daftar
+        else Data tidak valid
+            Produk-->>UI: Tampilkan pesan validasi
+        end
+    else Ubah produk
+        Owner->>UI: Pilih edit produk
+        UI->>Produk: edit(id)
+        Produk->>Product: findOrFail(id)
+        Product->>DB: SELECT product
+        DB-->>Produk: Data produk
+        Owner->>UI: Ubah data produk
+        UI->>Produk: save()
+        Produk->>Product: update(validatedData)
+        Product->>DB: UPDATE products
+        Produk-->>UI: Notifikasi berhasil
+    else Hapus atau restore produk
+        Owner->>UI: Pilih hapus, restore, atau hapus permanen
+        UI->>Produk: delete(), restore(), atau forceDelete()
+        Produk->>Product: Cek stok dan riwayat transaksi
+        alt Aturan terpenuhi
+            Product->>DB: SOFT DELETE, RESTORE, atau DELETE products
+            Produk-->>UI: Notifikasi berhasil
+        else Produk masih memiliki stok atau riwayat
+            Produk-->>UI: Tampilkan pesan penolakan
+        end
+    end

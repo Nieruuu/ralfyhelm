@@ -57,7 +57,10 @@ new class extends Component {
     #[Computed]
     public function roles()
     {
-        return Role::where('guard_name', 'web')->orderBy('name')->get();
+        return Role::where('guard_name', 'web')
+            ->whereIn('name', ['owner', 'kasir'])
+            ->orderByRaw("CASE name WHEN 'owner' THEN 0 WHEN 'kasir' THEN 1 ELSE 2 END")
+            ->get();
     }
 
     #[Computed]
@@ -97,7 +100,7 @@ new class extends Component {
                 'max:255',
                 Rule::unique('users', 'email')->ignore($this->editingId),
             ],
-            'role' => ['required', Rule::in(['admin', 'kasir', 'owner'])],
+            'role' => ['required', Rule::in(['owner', 'kasir'])],
             'store_id' => [
                 Rule::requiredIf(fn () => $this->role === 'kasir'),
                 'nullable',
@@ -131,14 +134,14 @@ new class extends Component {
         if ($this->editingId) {
             $user = User::findOrFail($this->editingId);
 
-            // Prevent demoting the last admin/owner
-            if ($user->hasRole(['admin', 'owner']) && $this->role === 'kasir') {
-                $remainingAdmins = User::role(['admin', 'owner'])
+            // Prevent demoting the last owner
+            if ($user->hasRole('owner') && $this->role === 'kasir') {
+                $remainingOwners = User::role('owner')
                     ->where('id', '!=', $user->id)
                     ->count();
 
-                if ($remainingAdmins === 0) {
-                    Flux::toast(variant: 'danger', text: 'Tidak bisa menurunkan role: ini adalah admin/owner terakhir.');
+                if ($remainingOwners === 0) {
+                    Flux::toast(variant: 'danger', text: 'Tidak bisa menurunkan role: ini adalah owner terakhir.');
                     return;
                 }
             }
@@ -180,14 +183,14 @@ new class extends Component {
             return;
         }
 
-        // Prevent deleting the last admin/owner
-        if ($user->hasRole(['admin', 'owner'])) {
-            $remainingAdmins = User::role(['admin', 'owner'])
+        // Prevent deleting the last owner
+        if ($user->hasRole('owner')) {
+            $remainingOwners = User::role('owner')
                 ->where('id', '!=', $user->id)
                 ->count();
 
-            if ($remainingAdmins === 0) {
-                Flux::toast(variant: 'danger', text: 'Tidak bisa menghapus admin/owner terakhir.');
+            if ($remainingOwners === 0) {
+                Flux::toast(variant: 'danger', text: 'Tidak bisa menghapus owner terakhir.');
                 $this->dispatch('modal-close', name: 'pengguna-delete');
                 return;
             }
@@ -225,7 +228,6 @@ new class extends Component {
     {
         return match ($role) {
             'owner' => 'purple',
-            'admin' => 'blue',
             'kasir' => 'green',
             default => 'zinc',
         };
@@ -235,7 +237,6 @@ new class extends Component {
     {
         return match ($role) {
             'owner' => 'Owner',
-            'admin' => 'Admin',
             'kasir' => 'Kasir',
             default => ucfirst($role),
         };

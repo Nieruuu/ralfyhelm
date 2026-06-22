@@ -24,8 +24,8 @@
 
             <flux:spacer />
 
-            {{-- Tombol Kembali ke Dashboard (hanya untuk Admin) --}}
-            @if(in_array(auth()->user()->getRoleNames()->first(), ['admin', 'owner']))
+            {{-- Tombol Kembali ke Dashboard (hanya untuk Owner) --}}
+            @if(auth()->user()->hasRole('owner'))
                 <flux:navbar class="me-1.5 space-x-0.5 rtl:space-x-reverse py-0! max-lg:hidden">
                     <flux:button 
                         variant="ghost" 
@@ -77,8 +77,8 @@
 
                     <flux:menu.separator />
 
-                    {{-- Menu Dashboard (hanya untuk Admin) --}}
-                    @if(in_array(auth()->user()->getRoleNames()->first(), ['admin', 'owner']))
+                    {{-- Menu Dashboard (hanya untuk Owner) --}}
+                    @if(auth()->user()->hasRole('owner'))
                         <flux:menu.item :href="route('inventory.dashboard')" icon="home" wire:navigate>
                             Dashboard Inventory
                         </flux:menu.item>
@@ -112,9 +112,9 @@
             </flux:sidebar.header>
 
             <flux:sidebar.nav>
-                {{-- Menu Dashboard (hanya untuk Admin) --}}
-                @if(in_array(auth()->user()->getRoleNames()->first(), ['admin', 'owner']))
-                    <flux:sidebar.group heading="Admin">
+                {{-- Menu Dashboard (hanya untuk Owner) --}}
+                @if(auth()->user()->hasRole('owner'))
+                    <flux:sidebar.group heading="Owner">
                         <flux:sidebar.item icon="arrow-left" :href="route('inventory.dashboard')" wire:navigate>
                             Kembali ke Dashboard
                         </flux:sidebar.item>

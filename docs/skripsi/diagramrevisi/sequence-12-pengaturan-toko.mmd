@@ -1,0 +1,30 @@
+sequenceDiagram
+    autonumber
+    actor Owner
+    participant UI as Halaman Pengaturan Toko
+    participant Settings as SettingsManager
+    participant Setting as Setting Model
+    participant DB as Database
+
+    Owner->>UI: Buka menu Pengaturan
+    UI->>Settings: mount()
+    Settings->>Settings: loadSettings()
+    Settings->>Setting: get(store_name, store_address, store_phone, receipt_footer)
+    Setting->>DB: SELECT settings
+    DB-->>UI: Data pengaturan dan preview struk
+    Owner->>UI: Ubah nama toko, alamat, telepon, footer struk
+    UI->>Settings: save()
+    Settings->>Settings: Validasi data pengaturan
+    alt Data valid
+        Settings->>Setting: set(store_name)
+        Setting->>DB: UPDATE OR INSERT settings
+        Settings->>Setting: set(store_address)
+        Setting->>DB: UPDATE OR INSERT settings
+        Settings->>Setting: set(store_phone)
+        Setting->>DB: UPDATE OR INSERT settings
+        Settings->>Setting: set(receipt_footer)
+        Setting->>DB: UPDATE OR INSERT settings
+        Settings-->>UI: Notifikasi berhasil dan preview diperbarui
+    else Data tidak valid
+        Settings-->>UI: Tampilkan pesan validasi
+    end

@@ -1,0 +1,33 @@
+sequenceDiagram
+    autonumber
+    actor Owner
+    participant UI as Halaman Laba dan Omset
+    participant Laba as RiwayatLabaManager
+    participant DB as Database
+    participant Setting as Setting Model
+    participant Print as Browser Print
+
+    Owner->>UI: Buka menu Laporan Laba dan Omset
+    UI->>Laba: summary() dan periods()
+    Laba->>DB: SELECT transactions completed
+    Laba->>DB: JOIN transaction_items untuk hitung laba
+    DB-->>UI: Total omset, laba, margin, daftar periode
+    Owner->>UI: Pilih harian atau bulanan
+    UI->>Laba: updatedPeriod()
+    Owner->>UI: Tentukan tanggal atau bulan
+    UI->>Laba: updatedDate atau updatedMonth
+    Laba->>DB: Query transaksi sesuai periode
+    Laba->>DB: Hitung laba = subtotal - cost_at_sale * quantity
+    alt Data ditemukan
+        DB-->>UI: Ringkasan dan baris laporan
+    else Data kosong atau periode tidak valid
+        DB-->>UI: Tampilkan informasi data tidak tersedia
+    end
+    alt Cetak laporan
+        Owner->>UI: Klik Cetak Laporan
+        UI->>Laba: printRows() dan storeInfo()
+        Laba->>Setting: Ambil info toko
+        Setting->>DB: SELECT settings
+        Laba-->>UI: Preview laporan cetak
+        Owner->>Print: Cetak laporan
+    end

@@ -35,7 +35,7 @@ class DemoResetSales extends Command
         $this->newLine();
         $this->warn('Data yang DIPErtahankan:');
         $this->line('  • Produk & Kategori');
-        $this->line('  • Users (owner, admin, kasir)');
+        $this->line('  • Users (owner, kasir)');
         $this->line('  • Stores & Settings');
 
         if (! $this->option('force')) {

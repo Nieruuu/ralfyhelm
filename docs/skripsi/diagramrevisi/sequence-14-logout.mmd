@@ -1,0 +1,20 @@
+sequenceDiagram
+    autonumber
+    actor Pengguna as Owner atau Kasir
+    participant UI as Aplikasi Rafly Helm
+    participant Logout as Livewire Logout Action
+    participant Auth as Auth Guard
+    participant Session as Session Service
+    participant Browser
+
+    Pengguna->>UI: Klik tombol Logout
+    UI->>Logout: __invoke()
+    Logout->>Auth: logout guard web
+    Auth-->>Logout: User keluar dari autentikasi
+    Logout->>Session: invalidate()
+    Session-->>Logout: Session lama dihapus
+    Logout->>Session: regenerateToken()
+    Session-->>Logout: CSRF token baru dibuat
+    Logout-->>Browser: Redirect ke /
+    Browser->>UI: Akses halaman awal
+    UI-->>Pengguna: Diarahkan kembali ke halaman login

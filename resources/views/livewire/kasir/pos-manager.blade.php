@@ -46,7 +46,7 @@ new class extends Component {
 
         if ($user->hasRole('kasir')) {
             if (!$user->store_id) {
-                abort(403, 'Akun kasir belum terdaftar di cabang manapun. Hubungi admin.');
+                abort(403, 'Akun kasir belum terdaftar di cabang manapun. Hubungi owner.');
             }
             $this->selectedStoreId = $user->store_id;
         } else {
@@ -538,7 +538,7 @@ new class extends Component {
 
 <div class="rh-page-bg -m-6 p-6 lg:-m-8 lg:p-8">
     {{-- Back to dashboard --}}
-    @if (auth()->user()->hasAnyRole(['admin', 'owner']))
+    @if (auth()->user()->hasRole('owner'))
         <div class="rh-animate-in mb-4">
             <a href="{{ route('inventory.dashboard') }}" wire:navigate class="inline-flex items-center gap-1.5 text-sm text-zinc-500 transition-colors hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100">
                 <flux:icon.arrow-left class="size-4" />

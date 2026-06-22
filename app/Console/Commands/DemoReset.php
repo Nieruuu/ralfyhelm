@@ -45,7 +45,7 @@ class DemoReset extends Command
 
         $this->newLine();
         $this->info('Data yang DIPErtahankan:');
-        $this->line('  • User Owner/Admin');
+        $this->line('  • User Owner');
         $this->line('  • Stores (cabang)');
         $this->line('  • Settings aplikasi');
         $this->line('  • Roles & Permissions');

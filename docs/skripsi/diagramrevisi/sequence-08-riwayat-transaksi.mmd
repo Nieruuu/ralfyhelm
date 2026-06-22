@@ -1,0 +1,39 @@
+sequenceDiagram
+    autonumber
+    actor Pengguna as Owner atau Kasir
+    participant UI as Halaman Riwayat
+    participant Riwayat as RiwayatManager
+    participant Transaction as Transaction Model
+    participant Setting as Setting Model
+    participant Print as Browser Print
+    participant DB as Database
+
+    Pengguna->>UI: Buka menu Riwayat Transaksi
+    UI->>Riwayat: transactions()
+    Riwayat->>Transaction: Query transaksi dengan relasi store, user, items
+    alt Pengguna kasir
+        Riwayat->>Transaction: Tambahkan filter user_id kasir
+    else Pengguna owner
+        Riwayat->>Transaction: Tampilkan seluruh transaksi
+    end
+    Transaction->>DB: SELECT transactions
+    DB-->>UI: Daftar transaksi
+    Pengguna->>UI: Isi filter invoice, produk, tanggal, metode pembayaran
+    UI->>Riwayat: updatedFilter()
+    Riwayat->>Transaction: Query sesuai filter dan hak akses
+    Transaction->>DB: SELECT transactions WHERE filter
+    DB-->>UI: Hasil riwayat
+    alt Lihat atau cetak struk
+        Pengguna->>UI: Klik Struk
+        UI->>Riwayat: showReceipt(transactionId)
+        Riwayat->>Transaction: Ambil detail transaksi
+        Transaction->>DB: SELECT transaction, items, product, user, store
+        Riwayat->>Setting: Ambil pengaturan toko
+        Setting->>DB: SELECT settings
+        DB-->>UI: Preview struk
+        Pengguna->>Print: Cetak struk
+    else Reset filter
+        Pengguna->>UI: Klik Reset
+        UI->>Riwayat: clearFilters()
+        Riwayat-->>UI: Daftar transaksi awal
+    end

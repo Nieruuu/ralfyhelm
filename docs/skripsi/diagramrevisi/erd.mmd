@@ -1,0 +1,144 @@
+erDiagram
+    STORES {
+        bigint id PK
+        varchar name
+        text address
+        varchar phone
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    USERS {
+        bigint id PK
+        bigint store_id FK
+        varchar name
+        varchar email UK
+        varchar password
+        timestamp email_verified_at
+        text two_factor_secret
+        text two_factor_recovery_codes
+        timestamp two_factor_confirmed_at
+        varchar remember_token
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    ROLES {
+        bigint id PK
+        varchar name
+        varchar guard_name
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    MODEL_HAS_ROLES {
+        bigint role_id FK
+        bigint model_id FK
+        varchar model_type
+    }
+
+    CATEGORIES {
+        bigint id PK
+        varchar name
+        text description
+        timestamp deleted_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    PRODUCTS {
+        bigint id PK
+        bigint category_id FK
+        varchar name
+        varchar sku UK
+        decimal price
+        decimal cost_price
+        decimal min_sell_price
+        int stock_quantity
+        varchar image
+        timestamp deleted_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    TRANSACTIONS {
+        bigint id PK
+        bigint user_id FK
+        bigint store_id FK
+        varchar invoice_number UK
+        enum payment_method
+        decimal subtotal
+        decimal discount_total
+        decimal service_fee_total
+        decimal grand_total
+        decimal paid_amount
+        decimal change_amount
+        enum status
+        text void_reason
+        bigint voided_by FK
+        timestamp voided_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    TRANSACTION_ITEMS {
+        bigint id PK
+        bigint transaction_id FK
+        bigint product_id FK
+        int quantity
+        decimal unit_price
+        decimal cost_at_sale
+        decimal discount_amount
+        decimal service_fee
+        varchar service_note
+        decimal subtotal
+    }
+
+    STOCK_MOVEMENTS {
+        bigint id PK
+        bigint product_id FK
+        bigint store_id FK
+        bigint to_store_id FK
+        bigint user_id FK
+        enum type
+        int quantity
+        varchar reference
+        text note
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    SETTINGS {
+        bigint id PK
+        varchar key UK
+        text value
+    }
+
+    TRUSTED_DEVICES {
+        bigint id PK
+        bigint user_id FK
+        char token_hash UK
+        varchar user_agent
+        varchar ip_address
+        timestamp last_used_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    STORES ||--o{ USERS : "memiliki"
+    STORES ||--o{ TRANSACTIONS : "mencatat"
+    STORES ||--o{ STOCK_MOVEMENTS : "asal"
+    STORES ||--o{ STOCK_MOVEMENTS : "tujuan_transfer"
+
+    USERS ||--o{ TRANSACTIONS : "membuat"
+    USERS ||--o{ TRANSACTIONS : "membatalkan"
+    USERS ||--o{ STOCK_MOVEMENTS : "mencatat"
+    USERS ||--o{ TRUSTED_DEVICES : "memiliki"
+    USERS ||--o{ MODEL_HAS_ROLES : "diberi_role"
+    ROLES ||--o{ MODEL_HAS_ROLES : "dipakai"
+
+    CATEGORIES ||--o{ PRODUCTS : "mengelompokkan"
+    PRODUCTS ||--o{ TRANSACTION_ITEMS : "terjual_dalam"
+    PRODUCTS ||--o{ STOCK_MOVEMENTS : "bergerak"
+
+    TRANSACTIONS ||--o{ TRANSACTION_ITEMS : "berisi"

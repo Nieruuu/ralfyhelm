@@ -65,9 +65,9 @@ new class extends Component {
             return;
         }
 
-        // Only admin/owner can void
-        if (!auth()->user()->hasAnyRole(['admin', 'owner'])) {
-            Flux::toast(variant: 'danger', text: 'Hanya admin/owner yang dapat membatalkan transaksi.');
+        // Only owner can void
+        if (!auth()->user()->hasRole('owner')) {
+            Flux::toast(variant: 'danger', text: 'Hanya owner yang dapat membatalkan transaksi.');
             return;
         }
 
@@ -151,7 +151,7 @@ new class extends Component {
             ->when($this->filterDateTo, fn ($q) => $q->whereDate('created_at', '<=', $this->filterDateTo))
             ->when($this->filterPaymentMethod, fn ($q) => $q->where('payment_method', $this->filterPaymentMethod));
 
-        // Authorization: Kasir hanya lihat transaksi sendiri, Admin lihat semua
+        // Authorization: kasir hanya lihat transaksi sendiri, owner lihat semua
         if (auth()->user()->hasRole('kasir')) {
             $query->where('user_id', auth()->id());
         }
@@ -377,7 +377,7 @@ new class extends Component {
                                         <flux:icon.printer class="size-3.5" />
                                         Struk
                                     </button>
-                                    @if (!$transaction->isVoided() && auth()->user()->hasAnyRole(['admin', 'owner']))
+                                    @if (!$transaction->isVoided() && auth()->user()->hasRole('owner'))
                                         <button
                                             type="button"
                                             x-on:click="$wire.confirmVoid({{ $transaction->id }})"
@@ -465,7 +465,7 @@ new class extends Component {
                         >
                             <flux:icon.printer class="size-4" />
                         </button>
-                        @if (!$transaction->isVoided() && auth()->user()->hasAnyRole(['admin', 'owner']))
+                        @if (!$transaction->isVoided() && auth()->user()->hasRole('owner'))
                             <button
                                 type="button"
                                 x-on:click="$wire.confirmVoid({{ $transaction->id }})"

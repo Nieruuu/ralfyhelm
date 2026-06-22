@@ -1,0 +1,28 @@
+sequenceDiagram
+    autonumber
+    actor Pengguna as Owner atau Kasir
+    participant Browser
+    participant Fortify as Laravel Fortify
+    participant DB as Database
+    participant Auth as Auth Session
+    participant Route as Dashboard Route
+
+    Pengguna->>Browser: Buka halaman login
+    Browser->>Fortify: Kirim email dan password
+    Fortify->>DB: Cari user berdasarkan email
+    DB-->>Fortify: Data user, role, store, dan status 2FA
+    Fortify->>Fortify: Validasi password dan akun
+    alt Login valid
+        Fortify->>Auth: Buat session pengguna
+        Auth-->>Browser: Session aktif
+        Browser->>Route: Akses /dashboard
+        Route->>DB: Ambil role pengguna
+        DB-->>Route: Role owner atau kasir
+        alt Role owner
+            Route-->>Browser: Redirect ke /inventory
+        else Role kasir
+            Route-->>Browser: Redirect ke /pos
+        end
+    else Login tidak valid
+        Fortify-->>Browser: Tampilkan pesan kesalahan
+    end
