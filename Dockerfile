@@ -5,7 +5,7 @@
 FROM php:8.5-cli-alpine AS vendor
 
 RUN apk add --no-cache git unzip libzip-dev oniguruma-dev icu-dev linux-headers $PHPIZE_DEPS \
-    && docker-php-ext-install -j$(nproc) zip mbstring intl bcmath \
+    && docker-php-ext-install zip mbstring intl bcmath \
     && curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
 
 WORKDIR /app
@@ -55,7 +55,7 @@ RUN apk add --no-cache \
         libpng-dev libzip-dev oniguruma-dev icu-dev \
         freetype-dev libjpeg-turbo-dev linux-headers \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j$(nproc) \
+    && docker-php-ext-install \
         pdo_mysql mbstring zip exif pcntl bcmath gd intl opcache \
     && apk del .build-deps \
     && rm -rf /var/cache/apk/* /tmp/*
