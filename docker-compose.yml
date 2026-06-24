@@ -19,12 +19,12 @@ services:
       test:
         [
           "CMD-SHELL",
-          "mysqladmin ping -h localhost -u root -p${MYSQL_ROOT_PASSWORD:-root_password} --silent",
+          "mysqladmin ping -h 127.0.0.1 --silent",
         ]
       interval: 10s
       timeout: 5s
       retries: 10
-      start_period: 30s
+      start_period: 60s
 
   app:
     build:
