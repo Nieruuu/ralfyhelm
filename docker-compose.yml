@@ -6,8 +6,6 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_password}
       MYSQL_DATABASE: ${DB_DATABASE:-raflyhelm}
-      MYSQL_USER: ${DB_USERNAME:-raflyhelm}
-      MYSQL_PASSWORD: ${DB_PASSWORD:-raflyhelm_password}
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
