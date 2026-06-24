@@ -105,3 +105,11 @@ EXPOSE 9000
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 CMD ["php-fpm", "-F"]
+
+
+# =========================================================
+# Stage 4 — Nginx runtime
+# =========================================================
+FROM nginx:alpine AS nginx
+
+COPY docker/nginx/default.conf /etc/nginx/conf.d/default.conf
