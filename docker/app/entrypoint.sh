@@ -13,22 +13,13 @@ case "$1" in
         ;;
 esac
 
-# ---- 1. Seed `public/` from the image's baked snapshot (only on first run) ----
-# When public/ is a named volume it may be empty on first boot. When it is a
-# bind mount (host-synced) we must NOT overwrite the host files on every start.
-if [ -d /opt/app-public.skeleton ] && [ ! -f /var/www/html/public/index.php ]; then
-    echo "[entrypoint] Seeding empty public/ from image snapshot..."
+# ---- 1. Refresh public files from the newly built image ----
+# `public/` is shared with nginx through a named volume. Refresh the compiled
+# build on every app start so an existing volume never masks a new image's assets.
+if [ -d /opt/app-public.skeleton ]; then
+    echo "[entrypoint] Refreshing public files from image snapshot..."
+    rm -rf /var/www/html/public/build
     cp -a /opt/app-public.skeleton/. /var/www/html/public/
-fi
-
-# ---- 1b. Seed `public/build` (Vite assets) if missing on the bind-mounted host ----
-# public/build is gitignored, so after `git pull` on the host it may be missing.
-# Copy it from the image snapshot so the app boots with working CSS/JS.
-# Subsequent `npm run build` in the container will overwrite this with a fresh build.
-if [ -d /opt/app-public.skeleton/build ] && [ ! -f /var/www/html/public/build/manifest.json ]; then
-    echo "[entrypoint] Seeding public/build from image snapshot..."
-    mkdir -p /var/www/html/public/build
-    cp -a /opt/app-public.skeleton/build/. /var/www/html/public/build/
 fi
 
 # ---- 2. Seed `storage/` skeleton if the volume is empty ----

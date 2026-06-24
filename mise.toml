@@ -1,0 +1,29 @@
+[tools]
+# PHP 8.5 is supplied by Laravel Herd; mise pins the remaining project runtime.
+node = "25"
+
+[settings]
+idiomatic_version_file_enable_tools = ["node"]
+
+[tasks.setup]
+description = "Install backend and frontend dependencies"
+run = [
+    "composer install",
+    "npm ci",
+]
+
+[tasks.dev]
+description = "Run the local Laravel development stack"
+run = "composer dev"
+
+[tasks.test]
+description = "Run the application test suite"
+run = "composer test"
+
+[tasks.docker-up]
+description = "Build and start the Docker stack"
+run = "docker compose up --build -d"
+
+[tasks.docker-down]
+description = "Stop the Docker stack"
+run = "docker compose down"
