@@ -38,6 +38,8 @@ services:
     environment:
       DB_HOST: mysql
       DB_PORT: 3306
+      LOG_CHANNEL: stack
+      LOG_STACK: stderr,single
     volumes:
       # Shared runtime data. Application code and compiled assets stay immutable
       # in the image, while uploads/cache persist across container recreation.

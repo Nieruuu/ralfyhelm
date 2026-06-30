@@ -81,6 +81,10 @@ DB_PASSWORD=<strong-pass>
 
 MYSQL_ROOT_PASSWORD=<another-strong-pass>
 
+LOG_CHANNEL=stack
+LOG_STACK=stderr,single
+LOG_LEVEL=error
+
 SESSION_DRIVER=file
 CACHE_STORE=file
 QUEUE_CONNECTION=sync

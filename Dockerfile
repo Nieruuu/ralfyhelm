@@ -92,6 +92,7 @@ RUN mkdir -p \
 
 # Production php.ini
 COPY docker/app/php.production.ini /usr/local/etc/php/conf.d/zz-production.ini
+COPY docker/app/php-fpm-logs.conf /usr/local/etc/php-fpm.d/zz-logs.conf
 
 # Entrypoint
 COPY docker/app/entrypoint.sh /usr/local/bin/entrypoint.sh
