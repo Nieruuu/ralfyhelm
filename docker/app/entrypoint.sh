@@ -83,6 +83,21 @@ if [ -z "${APP_KEY}" ]; then
     exit 1
 fi
 
+if ! php -r '
+$key = getenv("APP_KEY");
+
+if (str_starts_with($key, "base64:")) {
+    $key = base64_decode(substr($key, 7), true);
+}
+
+exit(is_string($key) && strlen($key) === 32 ? 0 : 1);
+'; then
+    echo "[entrypoint] ERROR: APP_KEY is invalid for AES-256-CBC; it must decode to exactly 32 bytes." >&2
+    echo "Run: docker compose run --rm app php artisan key:generate --show" >&2
+    echo "Copy the complete base64: value into .env, then recreate the app container." >&2
+    exit 1
+fi
+
 # ---- 5. Storage symlink (idempotent) ----
 if [ ! -L public/storage ]; then
     php artisan storage:link --force || true

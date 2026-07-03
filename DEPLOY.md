@@ -100,13 +100,21 @@ N8N_HOST=100.119.209.46
 
 ```bash
 docker compose build app                 # ~3–5 min first time
-docker compose run --rm app php artisan key:generate --force
+docker compose run --rm app php artisan key:generate --show
 ```
 
-The `key:generate` command writes the key into `.env`. Verify:
+Copy the complete `base64:...` value printed by the command into `APP_KEY` in
+the server's `.env`, then verify it is present:
 
 ```bash
 grep APP_KEY .env
+```
+
+After changing `.env` on an existing deployment, recreate the app container.
+A plain `docker compose restart` does not reload values from `env_file`:
+
+```bash
+docker compose up -d --force-recreate app
 ```
 
 ---
