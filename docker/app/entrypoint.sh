@@ -116,7 +116,17 @@ php artisan vendor:publish --tag=livewire:assets --force 2>/dev/null || true
 echo "[entrypoint] Running migrations..."
 php artisan migrate --force --no-interaction
 
-# ---- 7. Caches (only if APP_ENV=production; skip in local) ----
+# ---- 7. Minimal seed data ----
+# Runs on every boot by default, but the seeders are idempotent. This keeps a
+# fresh deployment login-ready without overwriting existing users/settings.
+if [ "${AUTO_SEED_DATABASE:-true}" = "true" ]; then
+    echo "[entrypoint] Ensuring minimal seed data exists..."
+    php artisan db:seed --class=MinimalSeeder --force --no-interaction
+else
+    echo "[entrypoint] AUTO_SEED_DATABASE=false, skipping seed."
+fi
+
+# ---- 8. Caches (only if APP_ENV=production; skip in local) ----
 # NOTE: route:cache is intentionally skipped because routes/web.php uses Closures
 # (Route::get('/', function () {...})). Closures cannot be serialized.
 if [ "${APP_ENV:-production}" = "production" ]; then

@@ -26,7 +26,7 @@ Deploy the Laravel POS to your Tailscale-only server. Everything runs in 4 Docke
 Volumes:
   mysql-data    → MySQL database
   storage-data  → Laravel storage/ (uploads, sessions, logs)
-  app-public    → public/ (built assets, shared with nginx)
+  public-data   → public/ (built assets, shared with nginx)
   n8n-data      → n8n workflows
 ```
 
@@ -77,9 +77,12 @@ DB_HOST=mysql                     # service name, NOT 127.0.0.1
 DB_PORT=3306
 DB_DATABASE=raflyhelm
 DB_USERNAME=raflyhelm
-DB_PASSWORD=<strong-pass>
+DB_PASSWORD=<strong-pass>        # keep same as MYSQL_PASSWORD below
 
 MYSQL_ROOT_PASSWORD=<another-strong-pass>
+MYSQL_USER=raflyhelm
+MYSQL_PASSWORD=<strong-pass>
+AUTO_SEED_DATABASE=true
 
 LOG_CHANNEL=stack
 LOG_STACK=stderr,single
@@ -137,17 +140,19 @@ All four services should be `Up` and the app/mysql `(healthy)`.
 
 ---
 
-## 5. Seed roles and create the first owner
+## 5. Login after first deploy
 
-```bash
-docker compose exec app php artisan db:seed --force
+The app container runs migrations and `MinimalSeeder` automatically on boot.
+That creates the default roles, stores, settings, and login users.
 
-docker compose exec app php artisan tinker
->>> $u = \App\Models\User::create(['name'=>'Owner','email'=>'owner@raflyhelm.com','password'=>bcrypt('change-me')]);
->>> $u->assignRole('owner');
->>> $u->markEmailAsVerified();
->>> exit
+Default owner login:
+
+```text
+Email: raflyhelm09@gmail.com
+Password: raflyhelm23!
 ```
+
+Change this password after the first successful login.
 
 ---
 
@@ -170,7 +175,7 @@ docker compose up -d
 docker compose logs -f app                # wait for "Ready"
 ```
 
-The entrypoint re-runs migrations and rebuilds caches automatically. The `app-public` volume is refreshed from the new image snapshot on every container start, so updated CSS/JS reaches nginx without manual steps.
+The entrypoint re-runs migrations, ensures minimal seed data exists, and rebuilds caches automatically. The `public-data` volume is refreshed from the new image snapshot on every container start, so updated CSS/JS reaches nginx without manual steps.
 
 ---
 
@@ -188,10 +193,10 @@ docker compose down                       # stop everything (keeps named volumes
 
 # Wipe just the public + (empty) storage volumes that may be stale.
 # Safe if you have no real product images yet:
-docker volume rm raflyhelm_app-public raflyhelm_storage-data 2>/dev/null || true
+docker volume rm raflyhelm_public-data raflyhelm_storage-data 2>/dev/null || true
 
 docker compose build app --no-cache       # rebuild with new Dockerfile
-docker compose run --rm app php artisan key:generate --force
+docker compose run --rm app php artisan key:generate --show
 docker compose up -d
 docker compose logs -f app
 ```
@@ -217,7 +222,7 @@ Old compose version had `nginx → depends_on app: condition: service_healthy`. 
 App is still booting. Wait for `[entrypoint] Ready` in `docker compose logs -f app`. Migrations on a fresh DB take ~10s; cache builds another ~5s.
 
 ### CSS/JS 404 after update
-The `app-public` volume keeps a snapshot from the running image. The entrypoint refreshes it on container start, but only if you actually restarted the app container:
+The `public-data` volume keeps a snapshot from the running image. The entrypoint refreshes it on container start, but only if you actually restarted the app container:
 
 ```bash
 docker compose restart app
@@ -227,13 +232,24 @@ If still broken:
 
 ```bash
 docker compose down
-docker volume rm raflyhelm_app-public
+docker volume rm raflyhelm_public-data
 docker compose up -d
 ```
 
 ### Database connection refused
 - `DB_HOST=mysql` (not an IP) in `.env`.
 - `docker compose ps` should show mysql as `(healthy)`.
+
+### `Access denied` or PDO auth failed after updating compose
+`MYSQL_USER` and `MYSQL_PASSWORD` are only applied when the MySQL volume is
+created for the first time. If the server already has an old `mysql-data`
+volume from a previous broken deploy, either create the user manually or reset
+the database volume if you do not need the old data:
+
+```bash
+docker compose down -v
+docker compose up -d
+```
 
 ### Permission denied writing to storage
 The entrypoint chowns storage/ to www-data on every start. If still failing:
