@@ -1,19 +1,24 @@
 /.phpunit.cache
 /node_modules
+/coverage
 /public/hot
 /public/storage
 /storage/*.key
 /storage/pail
 /vendor
 .env
-.env.backup
-.env.production
+.env.*
+!.env.example
+!.env.testing.example
+.mise.local.toml
 .phpactor.json
 .phpunit.result.cache
 Homestead.json
 Homestead.yaml
 npm-debug.log
+npm-debug.log*
 yarn-error.log
+pnpm-debug.log*
 /auth.json
 /.fleet
 /.idea
@@ -27,3 +32,5 @@ raflyhelm.json
 raflyhelm-bulanan.json
 raflyhelm (1).json
 /public/build
+.DS_Store
+Thumbs.db

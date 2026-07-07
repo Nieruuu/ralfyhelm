@@ -19,7 +19,10 @@ class SettingSeeder extends Seeder
         ];
 
         foreach ($settings as $setting) {
-            Setting::create($setting);
+            Setting::firstOrCreate(
+                ['key' => $setting['key']],
+                ['value' => $setting['value']],
+            );
         }
     }
 }
