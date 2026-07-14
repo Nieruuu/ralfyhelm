@@ -111,7 +111,8 @@ new class extends Component {
             } catch (\Throwable $e) {
                 // Reset image so wire:loading state is cleared and user can retry
                 $this->image = null;
-                Flux::toast(variant: 'warning', text: 'Gagal memproses gambar. Coba format JPG/PNG atau file lain.');
+                \Log::warning('Product image resize failed', ['error' => $e->getMessage()]);
+                Flux::toast(variant: 'warning', text: 'Gagal memproses gambar. Pastikan format JPG/PNG/WebP dan resolusi tidak terlalu besar (maks 60MP).');
             }
         }
     }
@@ -128,11 +129,27 @@ new class extends Component {
 
         [$origWidth, $origHeight, $type] = $info;
 
-        // Only handle supported image types
-        $supported = [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP];
+        // Only handle supported image types. WebP is only added when the GD
+        // build actually supports it (the container may be compiled without it),
+        // otherwise we skip instead of hitting an undefined-function fatal.
+        $supported = [IMAGETYPE_JPEG, IMAGETYPE_PNG];
+        if (function_exists('imagecreatefromwebp')) {
+            $supported[] = IMAGETYPE_WEBP;
+        }
         if (! in_array($type, $supported, true)) {
             return false;
         }
+
+        // Guard against OOM / decompression bombs. GD decodes a JPEG into a raw
+        // truecolor bitmap of width*height*~4 bytes regardless of how small the
+        // (compressed) file is, so a 48MP phone photo needs ~200MB+ of RAM. Reject
+        // absurd resolutions before touching GD, then make sure the per-request
+        // memory_limit has enough head-room for the decode step.
+        $pixels = $origWidth * $origHeight;
+        if ($pixels > 60_000_000) { // 60 MP hard ceiling
+            throw new \RuntimeException('Image resolution too large');
+        }
+        $this->ensureMemoryForImage($pixels);
 
         // Calculate new dimensions
         $ratio = min($maxWidth / $origWidth, $maxHeight / $origHeight);
@@ -197,6 +214,50 @@ new class extends Component {
         imagedestroy($dstImage);
 
         return (bool) $saved;
+    }
+
+    /**
+     * Make sure the per-request memory_limit can hold the decoded bitmap.
+     * Raises the limit only when needed (never lowers it) and caps the bump
+     * so a hostile upload can't exhaust the host.
+     */
+    private function ensureMemoryForImage(int $pixels): void
+    {
+        $current = $this->parseIniBytes((string) ini_get('memory_limit'));
+        if ($current === -1) {
+            return; // already unlimited
+        }
+
+        // ~4 bytes/pixel for the truecolor bitmap + GD/PHP overhead, on top of
+        // what this request already uses.
+        $needed = memory_get_usage(true) + (int) ($pixels * 4 * 1.8) + 48 * 1024 * 1024;
+
+        if ($needed > $current) {
+            $ceiling = 768 * 1024 * 1024;
+            @ini_set('memory_limit', (string) min($needed, $ceiling));
+        }
+    }
+
+    /**
+     * Parse a php.ini shorthand byte value (e.g. "512M", "1G") to bytes.
+     * Returns -1 for unlimited.
+     */
+    private function parseIniBytes(string $value): int
+    {
+        $value = trim($value);
+        if ($value === '' || $value === '-1') {
+            return -1;
+        }
+
+        $unit = strtolower($value[strlen($value) - 1]);
+        $number = (int) $value;
+
+        return match ($unit) {
+            'g' => $number * 1024 * 1024 * 1024,
+            'm' => $number * 1024 * 1024,
+            'k' => $number * 1024,
+            default => (int) $value,
+        };
     }
 
     public function generateSku(): string

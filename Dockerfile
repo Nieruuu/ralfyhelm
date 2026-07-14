@@ -48,13 +48,13 @@ FROM php:8.4-fpm-alpine AS app
 # Install runtime dependencies and PHP extensions.
 RUN apk add --no-cache \
         bash curl \
-        libpng libzip oniguruma icu-libs freetype libjpeg-turbo \
+        libpng libzip oniguruma icu-libs freetype libjpeg-turbo libwebp \
         mariadb-client \
     && apk add --no-cache --virtual .build-deps \
         $PHPIZE_DEPS \
         libpng-dev libzip-dev oniguruma-dev icu-dev \
-        freetype-dev libjpeg-turbo-dev linux-headers \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+        freetype-dev libjpeg-turbo-dev libwebp-dev linux-headers \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
     && docker-php-ext-install \
         pdo_mysql mbstring zip exif pcntl bcmath gd intl opcache \
     && apk del .build-deps \
