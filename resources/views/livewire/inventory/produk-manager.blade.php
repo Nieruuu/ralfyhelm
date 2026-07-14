@@ -321,7 +321,7 @@ new class extends Component {
             'cost_price' => 'required|numeric|min:0',
             'min_sell_price' => 'required|numeric|min:0|gte:cost_price|lte:price',
             'description' => 'nullable|string',
-            'image' => 'nullable|image|max:2048', // max 2MB
+            'image' => 'nullable|image|mimes:jpeg,png,webp|max:2048', // max 2MB, format jpg/png/webp
         ];
 
         $messages = [
@@ -335,6 +335,9 @@ new class extends Component {
             'category_id.required' => 'Kategori wajib dipilih.',
             'sku.required' => 'SKU wajib diisi.',
             'sku.unique' => 'SKU sudah dipakai produk lain.',
+            'image.image' => 'File yang diupload harus berupa gambar.',
+            'image.mimes' => 'Format gambar harus JPG, PNG, atau WebP.',
+            'image.max' => 'Ukuran gambar maksimal 2MB.',
         ];
 
         $validated = $this->validate($rules, $messages);
