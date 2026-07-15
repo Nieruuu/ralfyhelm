@@ -862,31 +862,32 @@ new class extends Component {
                                 </div>
                             @else
                                 {{-- Upload Area --}}
-                                <div class="flex items-center gap-4">
+                                <div class="flex items-center gap-4" x-data="imageUploader('image', 800)">
                                     <div class="w-32 h-32 bg-zinc-100 dark:bg-zinc-800 rounded-lg border-2 border-dashed border-zinc-300 dark:border-zinc-600 flex flex-col items-center justify-center text-zinc-400">
                                         <flux:icon.photo class="size-8 mb-2" />
                                         <span class="text-xs">Belum ada foto</span>
                                     </div>
-                                    
+
                                     <div class="flex-1">
-                                        <input 
-                                            type="file" 
-                                            wire:model="image"
+                                        <input
+                                            type="file"
+                                            x-ref="input"
+                                            @change="handleFile($event)"
                                             accept="image/jpeg,image/png,image/webp"
-                                            class="block w-full text-sm text-zinc-500 
-                                                file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold 
-                                                file:bg-blue-600 file:text-white hover:file:bg-blue-700 
-                                                dark:file:bg-blue-500 dark:hover:file:bg-blue-600 
+                                            class="block w-full text-sm text-zinc-500
+                                                file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold
+                                                file:bg-blue-600 file:text-white hover:file:bg-blue-700
+                                                dark:file:bg-blue-500 dark:hover:file:bg-blue-600
                                                 cursor-pointer"
                                         >
                                         <p class="mt-2 text-xs text-zinc-500">
-                                            Format: JPG, PNG, WebP. Max 2MB. Auto-resize ke 800px.
+                                            Format: JPG, PNG, WebP. Dikecilkan otomatis di perangkat ke maks 800px sebelum diupload.
                                         </p>
                                         <flux:error name="image" />
-                                        
-                                        <div wire:loading wire:target="image" class="mt-2 text-sm text-blue-500 flex items-center gap-2">
+
+                                        <div x-show="processing" class="mt-2 text-sm text-blue-500 flex items-center gap-2">
                                             <flux:icon.loading class="size-4 animate-spin" />
-                                            Mengupload dan resize gambar...
+                                            <span x-text="statusText">Memproses gambar...</span>
                                         </div>
                                     </div>
                                 </div>
