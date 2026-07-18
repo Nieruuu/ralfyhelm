@@ -124,16 +124,24 @@ new class extends Component {
     #[Computed]
     public function categoryBrowserProducts()
     {
-        if (! $this->categoryBrowserCategoryId) {
+        $search = trim($this->categoryBrowserSearch);
+
+        if ($search === '' && ! $this->categoryBrowserCategoryId) {
             return collect();
         }
 
-        return Product::query()
-            ->where('category_id', $this->categoryBrowserCategoryId)
-            ->when($this->categoryBrowserSearch, fn ($q) => $q->where(function ($query) {
-                $query->where('name', 'like', "%{$this->categoryBrowserSearch}%")
-                    ->orWhere('sku', 'like', "%{$this->categoryBrowserSearch}%");
-            }))
+        $query = Product::query();
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('sku', 'like', "%{$search}%");
+            });
+        } else {
+            $query->where('category_id', $this->categoryBrowserCategoryId);
+        }
+
+        return $query
             ->orderByDesc('stock_quantity')
             ->orderBy('name')
             ->limit(60)
@@ -1033,7 +1041,7 @@ new class extends Component {
                         </div>
                         <div class="min-w-0">
                             <flux:heading size="lg">Pilih Produk per Kategori</flux:heading>
-                            <flux:subheading>Cari produk dalam kategori aktif, lalu konfirmasi sebelum masuk keranjang.</flux:subheading>
+                            <flux:subheading>Pilih kategori atau cari semua produk, lalu konfirmasi sebelum masuk keranjang.</flux:subheading>
                         </div>
                     </div>
                 </div>
@@ -1092,12 +1100,17 @@ new class extends Component {
                 {{-- Product browser --}}
                 <div class="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
                     <div class="shrink-0 border-b border-zinc-200 p-3 dark:border-zinc-700">
-                        @php $selectedCategory = $this->categories->firstWhere('id', $categoryBrowserCategoryId); @endphp
+                        @php
+                            $isGlobalCategorySearch = trim($categoryBrowserSearch) !== '';
+                            $selectedCategory = $this->categories->firstWhere('id', $categoryBrowserCategoryId);
+                        @endphp
                         <div class="mb-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                             <div class="min-w-0">
-                                <div class="text-xs font-medium uppercase tracking-wide text-zinc-500">Kategori aktif</div>
+                                <div class="text-xs font-medium uppercase tracking-wide text-zinc-500">
+                                    {{ $isGlobalCategorySearch ? 'Mode pencarian' : 'Kategori aktif' }}
+                                </div>
                                 <div class="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                                    {{ $selectedCategory?->name ?? 'Pilih kategori' }}
+                                    {{ $isGlobalCategorySearch ? 'Semua kategori' : ($selectedCategory?->name ?? 'Pilih kategori') }}
                                 </div>
                             </div>
                             <div class="shrink-0 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
@@ -1107,7 +1120,7 @@ new class extends Component {
 
                         <flux:input
                             wire:model.live.debounce.300ms="categoryBrowserSearch"
-                            placeholder="Cari produk di kategori ini..."
+                            placeholder="Cari produk dari semua kategori..."
                             autocomplete="off"
                         >
                             <x-slot name="leading">
