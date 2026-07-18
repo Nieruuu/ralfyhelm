@@ -1,6 +1,9 @@
 <?php
 
 use App\Models\User;
+use App\Notifications\VerifyNewEmail;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
 
 test('profile page is displayed', function () {
@@ -13,6 +16,7 @@ test('profile information can be updated', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user);
+    Notification::fake();
 
     $response = Livewire::test('pages::settings.profile')
         ->set('name', 'Test User')
@@ -24,8 +28,10 @@ test('profile information can be updated', function () {
     $user->refresh();
 
     expect($user->name)->toEqual('Test User');
-    expect($user->email)->toEqual('test@example.com');
-    expect($user->email_verified_at)->toBeNull();
+    expect($user->email)->not->toEqual('test@example.com');
+    expect($user->email_verified_at)->not->toBeNull();
+
+    Notification::assertSentOnDemand(VerifyNewEmail::class);
 });
 
 test('email verification status is unchanged when email address is unchanged', function () {
@@ -41,6 +47,34 @@ test('email verification status is unchanged when email address is unchanged', f
     $response->assertHasNoErrors();
 
     expect($user->refresh()->email_verified_at)->not->toBeNull();
+});
+
+test('new profile email is applied after verification link is visited', function () {
+    $user = User::factory()->create([
+        'email' => 'old@example.com',
+        'email_verified_at' => now(),
+    ]);
+
+    $newEmail = 'new@example.com';
+
+    $verificationUrl = URL::temporarySignedRoute(
+        'profile.email.verify',
+        now()->addMinutes(60),
+        [
+            'user' => $user->id,
+            'hash' => sha1($newEmail),
+            'email' => $newEmail,
+        ],
+    );
+
+    $this->actingAs($user)
+        ->get($verificationUrl)
+        ->assertRedirect(route('profile.edit', absolute: false));
+
+    $user->refresh();
+
+    expect($user->email)->toBe($newEmail);
+    expect($user->email_verified_at)->not->toBeNull();
 });
 
 test('user can delete their account', function () {

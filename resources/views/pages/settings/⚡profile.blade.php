@@ -1,9 +1,11 @@
 <?php
 
 use App\Concerns\ProfileValidationRules;
+use App\Notifications\VerifyNewEmail;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Flux\Flux;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -32,13 +34,22 @@ new #[Title('Profile settings')] class extends Component {
 
         $validated = $this->validate($this->profileRules($user->id));
 
-        $user->fill($validated);
+        $newEmail = $validated['email'];
+        $emailChanged = $newEmail !== $user->email;
 
-        if ($user->isDirty('email')) {
-            $user->email_verified_at = null;
+        $user->fill([
+            'name' => $validated['name'],
+        ])->save();
+
+        if ($emailChanged) {
+            Notification::route('mail', $newEmail)
+                ->notify(new VerifyNewEmail($user, $newEmail));
+
+            $this->email = $user->email;
+
+            Flux::toast(variant: 'success', text: __('A verification link has been sent to your new email address.'));
+            return;
         }
-
-        $user->save();
 
         Flux::toast(variant: 'success', text: __('Profile updated.'));
     }
@@ -98,6 +109,12 @@ new #[Title('Profile settings')] class extends Component {
                         </flux:text>
 
                     </div>
+                @endif
+
+                @if (session('status'))
+                    <flux:text class="mt-4 text-sm text-zinc-600 dark:text-zinc-300">
+                        {{ session('status') }}
+                    </flux:text>
                 @endif
             </div>
 

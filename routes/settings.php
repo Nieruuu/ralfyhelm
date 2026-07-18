@@ -2,6 +2,11 @@
 
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
+use App\Http\Controllers\VerifyNewEmailController;
+
+Route::get('settings/profile/email/verify/{user}/{hash}', VerifyNewEmailController::class)
+    ->middleware(['signed', 'throttle:6,1'])
+    ->name('profile.email.verify');
 
 Route::middleware(['auth'])->group(function () {
     Route::redirect('settings', 'settings/profile');
