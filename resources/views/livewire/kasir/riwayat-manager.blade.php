@@ -22,6 +22,9 @@ new class extends Component {
     public ?int $voidTransactionId = null;
     public string $voidReason = '';
 
+    // Delete transaction
+    public ?int $deleteTransactionId = null;
+
     public function updatedSearch(): void
     {
         $this->resetPage();
@@ -133,6 +136,60 @@ new class extends Component {
         $this->voidTransactionId = null;
         $this->voidReason = '';
         $this->dispatch('modal-close', name: 'void-modal');
+        unset($this->transactions);
+    }
+
+    public function confirmDelete(int $transactionId): void
+    {
+        $transaction = Transaction::find($transactionId);
+
+        if (!$transaction) {
+            Flux::toast(variant: 'danger', text: 'Transaksi tidak ditemukan.');
+            return;
+        }
+
+        if (!$transaction->isVoided()) {
+            Flux::toast(variant: 'danger', text: 'Hanya transaksi BATAL yang dapat dihapus permanen.');
+            return;
+        }
+
+        if (!auth()->user()->hasRole('owner')) {
+            Flux::toast(variant: 'danger', text: 'Hanya owner yang dapat menghapus transaksi permanen.');
+            return;
+        }
+
+        $this->deleteTransactionId = $transactionId;
+        $this->dispatch('modal-show', name: 'delete-modal');
+    }
+
+    public function deleteTransaction(): void
+    {
+        if (!$this->deleteTransactionId) {
+            return;
+        }
+
+        $transaction = Transaction::find($this->deleteTransactionId);
+
+        if (!$transaction || !$transaction->isVoided()) {
+            Flux::toast(variant: 'danger', text: 'Transaksi tidak valid atau belum dibatalkan.');
+            $this->dispatch('modal-close', name: 'delete-modal');
+            return;
+        }
+
+        DB::transaction(function () use ($transaction) {
+            // Hapus stock movements
+            \App\Models\StockMovement::where('reference', $transaction->invoice_number)->delete();
+
+            // Hapus items
+            \App\Models\TransactionItem::where('transaction_id', $transaction->id)->delete();
+
+            // Hapus transaksi
+            $transaction->delete();
+        });
+
+        Flux::toast(variant: 'success', text: 'Transaksi berhasil dihapus permanen.');
+        $this->deleteTransactionId = null;
+        $this->dispatch('modal-close', name: 'delete-modal');
         unset($this->transactions);
     }
 
@@ -377,14 +434,23 @@ new class extends Component {
                                         <flux:icon.printer class="size-3.5" />
                                         Struk
                                     </button>
-                                    @if (!$transaction->isVoided() && auth()->user()->hasRole('owner'))
                                         <button
                                             type="button"
                                             x-on:click="$wire.confirmVoid({{ $transaction->id }})"
                                             class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-medium text-rose-600 transition-all hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:border-rose-500/30 dark:bg-zinc-900/60 dark:text-rose-400 dark:hover:bg-rose-500/10"
                                         >
-                                            <flux:icon.trash class="size-3.5" />
+                                            <flux:icon.x-circle class="size-3.5" />
                                             Batal
+                                        </button>
+                                    @endif
+                                    @if ($transaction->isVoided() && auth()->user()->hasRole('owner'))
+                                        <button
+                                            type="button"
+                                            x-on:click="$wire.confirmDelete({{ $transaction->id }})"
+                                            class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-600 transition-all hover:border-red-300 hover:bg-red-50 hover:text-red-700 dark:border-red-500/30 dark:bg-zinc-900/60 dark:text-red-400 dark:hover:bg-red-500/10"
+                                        >
+                                            <flux:icon.trash class="size-3.5" />
+                                            Hapus
                                         </button>
                                     @endif
                                 </div>
@@ -471,6 +537,16 @@ new class extends Component {
                                 x-on:click="$wire.confirmVoid({{ $transaction->id }})"
                                 class="inline-flex size-9 items-center justify-center rounded-lg border border-rose-200 bg-white text-rose-600 transition-all hover:bg-rose-50 dark:border-rose-500/30 dark:bg-zinc-900 dark:text-rose-400"
                                 aria-label="Batalkan transaksi"
+                            >
+                                <flux:icon.x-circle class="size-4" />
+                            </button>
+                        @endif
+                        @if ($transaction->isVoided() && auth()->user()->hasRole('owner'))
+                            <button
+                                type="button"
+                                x-on:click="$wire.confirmDelete({{ $transaction->id }})"
+                                class="inline-flex size-9 items-center justify-center rounded-lg border border-red-200 bg-white text-red-600 transition-all hover:bg-red-50 dark:border-red-500/30 dark:bg-zinc-900 dark:text-red-400"
+                                aria-label="Hapus permanen transaksi"
                             >
                                 <flux:icon.trash class="size-4" />
                             </button>
@@ -759,8 +835,49 @@ new class extends Component {
                 wire:click="voidTransaction"
             >
                 <div class="flex items-center gap-2">
-                    <flux:icon.trash class="size-4" />
+                    <flux:icon.x-circle class="size-4" />
                     <span>Konfirmasi Batalkan</span>
+                </div>
+            </flux:button>
+        </div>
+    </flux:modal>
+
+    {{-- Delete Confirmation Modal --}}
+    <flux:modal name="delete-modal" class="max-w-md w-[calc(100%-2rem)] mx-4">
+        <div class="mb-4 flex items-center gap-2">
+            <div class="flex size-9 items-center justify-center rounded-lg bg-red-50 text-red-600 ring-1 ring-inset ring-red-100 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-500/20">
+                <flux:icon.trash class="size-4" />
+            </div>
+            <div>
+                <div class="text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">Hapus Permanen Transaksi</div>
+                <div class="text-[11px] text-zinc-500">Tindakan ini tidak dapat diurungkan</div>
+            </div>
+        </div>
+
+        <div class="space-y-4">
+            <div class="rounded-lg bg-red-50 p-3 text-sm text-red-800 ring-1 ring-red-200 dark:bg-red-500/10 dark:text-red-300 dark:ring-red-500/20">
+                <div class="flex items-start gap-2">
+                    <flux:icon.exclamation-triangle class="size-4 shrink-0 mt-0.5" />
+                    <div>
+                        <p class="font-medium">Perhatian</p>
+                        <p class="mt-0.5 text-xs">Anda akan menghapus transaksi ini beserta catatan riwayat stok perubahannya secara permanen dari database. Gunakan hanya jika Anda ingin membersihkan data dummy.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-5 flex justify-end gap-2 border-t border-zinc-200 pt-4 dark:border-zinc-700">
+            <flux:modal.close>
+                <flux:button variant="ghost" type="button">Batal</flux:button>
+            </flux:modal.close>
+            <flux:button
+                variant="danger"
+                type="button"
+                wire:click="deleteTransaction"
+            >
+                <div class="flex items-center gap-2">
+                    <flux:icon.trash class="size-4" />
+                    <span>Ya, Hapus Permanen</span>
                 </div>
             </flux:button>
         </div>
