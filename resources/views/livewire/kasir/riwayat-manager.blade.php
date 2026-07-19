@@ -3,6 +3,7 @@
 use App\Models\Store;
 use App\Models\Transaction;
 use Flux\Flux;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 use Livewire\WithPagination;
