@@ -11,6 +11,9 @@ new class extends Component {
     public string $storePhone = '';
     public string $receiptFooter = '';
 
+    // System Settings
+    public bool $dummyMode = false;
+
     public function mount(): void
     {
         $this->loadSettings();
@@ -22,6 +25,7 @@ new class extends Component {
         $this->storeAddress = Setting::get('store_address', '');
         $this->storePhone = Setting::get('store_phone', '');
         $this->receiptFooter = Setting::get('receipt_footer', 'Terima kasih telah berbelanja');
+        $this->dummyMode = Setting::get('dummy_mode', 'false') === 'true';
     }
 
     public function save(): void
@@ -31,12 +35,14 @@ new class extends Component {
             'storeAddress' => 'nullable|string|max:500',
             'storePhone' => 'nullable|string|max:20',
             'receiptFooter' => 'nullable|string|max:200',
+            'dummyMode' => 'boolean',
         ]);
 
         Setting::set('store_name', $this->storeName);
         Setting::set('store_address', $this->storeAddress);
         Setting::set('store_phone', $this->storePhone);
         Setting::set('receipt_footer', $this->receiptFooter);
+        Setting::set('dummy_mode', $this->dummyMode ? 'true' : 'false');
 
         Flux::toast(variant: 'success', text: 'Pengaturan berhasil disimpan.');
     }
@@ -82,6 +88,11 @@ new class extends Component {
                     rows="2"
                 />
                 <p class="text-xs text-zinc-500">Teks ini akan muncul di bagian bawah setiap struk penjualan.</p>
+
+                {{-- Dummy Mode --}}
+                <div class="pt-2 border-t dark:border-zinc-700">
+                    <flux:switch wire:model="dummyMode" label="Mode Data Dummy" description="Aktifkan input tanggal transaksi di kasir untuk keperluan testing atau presentasi (memungkinkan tanggal mundur)." />
+                </div>
 
                 {{-- Preview --}}
                 <div class="bg-zinc-50 dark:bg-zinc-800 p-4 rounded-lg border dark:border-zinc-700">

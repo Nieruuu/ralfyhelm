@@ -2,6 +2,7 @@
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\Setting;
 use App\Models\StockMovement;
 use App\Models\Store;
 use App\Models\Transaction;
@@ -40,6 +41,10 @@ new class extends Component {
     public ?float $grandTotal = 0;
     public ?float $changeAmount = 0;
 
+    // Dummy Data Mode
+    public bool $dummyMode = false;
+    public string $transactionDate = '';
+
     public function mount(): void
     {
         $user = auth()->user();
@@ -51,6 +56,11 @@ new class extends Component {
             $this->selectedStoreId = $user->store_id;
         } else {
             $this->selectedStoreId = $user->store_id ?? Store::orderBy('id')->value('id');
+        }
+
+        $this->dummyMode = Setting::get('dummy_mode', 'false') === 'true';
+        if ($this->dummyMode) {
+            $this->transactionDate = now()->format('Y-m-d\TH:i');
         }
 
         $this->generateInvoiceNumber();
@@ -87,11 +97,21 @@ new class extends Component {
         $this->invoiceNumber = $this->buildInvoiceNumber();
     }
 
+    public function updatedTransactionDate(): void
+    {
+        $this->generateInvoiceNumber();
+    }
+
     private function buildInvoiceNumber(): string
     {
         $prefix = 'INV';
-        $date = now()->format('Ymd');
-        $time = now()->format('His');
+        
+        $dateObj = ($this->dummyMode && $this->transactionDate) 
+            ? \Carbon\Carbon::parse($this->transactionDate) 
+            : now();
+
+        $date = $dateObj->format('Ymd');
+        $time = $dateObj->format('His');
         $random = strtoupper(bin2hex(random_bytes(2)));
         return "{$prefix}-{$date}-{$time}-{$random}";
     }
@@ -426,10 +446,15 @@ new class extends Component {
 
         $maxAttempts = 3;
 
-        for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
-            $this->invoiceNumber = $this->buildInvoiceNumber();
+        try {
+            if ($this->dummyMode && $this->transactionDate) {
+                \Carbon\Carbon::setTestNow(\Carbon\Carbon::parse($this->transactionDate));
+            }
 
-            try {
+            for ($attempt = 1; $attempt <= $maxAttempts; $attempt++) {
+                $this->invoiceNumber = $this->buildInvoiceNumber();
+
+                try {
                 DB::transaction(function () {
                     // Re-validate stock with row lock (skip service items)
                     foreach ($this->cart as $item) {
@@ -508,6 +533,9 @@ new class extends Component {
                 Flux::toast(variant: 'danger', text: $e->getMessage());
                 return;
             }
+        }
+        } finally {
+            \Carbon\Carbon::setTestNow();
         }
     }
 
@@ -882,7 +910,13 @@ new class extends Component {
                         <div>
                             <div class="text-[10px] font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">Invoice</div>
                             <div class="mt-0.5 font-mono text-xs font-semibold text-zinc-900 dark:text-zinc-100">{{ $invoiceNumber }}</div>
-                            <div class="mt-0.5 text-[11px] text-zinc-500">{{ now()->format('d M Y · H:i') }}</div>
+                            <div class="mt-0.5 text-[11px] text-zinc-500">
+                                @if($dummyMode && $transactionDate)
+                                    {{ \Carbon\Carbon::parse($transactionDate)->format('d M Y · H:i') }} <span class="text-amber-500">(Dummy)</span>
+                                @else
+                                    {{ now()->format('d M Y · H:i') }}
+                                @endif
+                            </div>
                         </div>
                         <div class="flex size-10 items-center justify-center rounded-xl bg-white text-brand-600 shadow-sm ring-1 ring-brand-200 dark:bg-zinc-900 dark:text-brand-400 dark:ring-brand-500/30">
                             <flux:icon.document-text class="size-5" />
@@ -891,6 +925,19 @@ new class extends Component {
                 </div>
 
                 <div class="p-5">
+                    @if($dummyMode)
+                        <div class="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-500/30 dark:bg-amber-500/10">
+                            <label class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400">
+                                Tanggal Transaksi (Mode Dummy)
+                            </label>
+                            <input
+                                type="datetime-local"
+                                wire:model.live="transactionDate"
+                                class="h-9 w-full rounded-lg border border-amber-200 bg-white px-3 text-sm text-zinc-900 transition-colors focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20 dark:border-amber-500/30 dark:bg-zinc-800 dark:text-zinc-100"
+                            >
+                        </div>
+                    @endif
+
                     {{-- Summary --}}
                     <div class="mb-4 space-y-2 text-sm">
                         <div class="flex items-center justify-between text-zinc-600 dark:text-zinc-400">
