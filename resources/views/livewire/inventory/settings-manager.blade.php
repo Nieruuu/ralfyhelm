@@ -89,10 +89,6 @@ new class extends Component {
                 />
                 <p class="text-xs text-zinc-500">Teks ini akan muncul di bagian bawah setiap struk penjualan.</p>
 
-                {{-- Dummy Mode --}}
-                <div class="pt-2 border-t dark:border-zinc-700">
-                    <flux:switch wire:model="dummyMode" label="Mode Data Dummy" description="Aktifkan input tanggal transaksi di kasir untuk keperluan testing atau presentasi (memungkinkan tanggal mundur)." />
-                </div>
 
                 {{-- Preview --}}
                 <div class="bg-zinc-50 dark:bg-zinc-800 p-4 rounded-lg border dark:border-zinc-700">

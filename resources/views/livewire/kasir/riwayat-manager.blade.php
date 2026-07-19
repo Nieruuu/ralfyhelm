@@ -445,16 +445,6 @@ new class extends Component {
                                             Batal
                                         </button>
                                     @endif
-                                    @if ($transaction->isVoided() && auth()->user()->hasRole('owner'))
-                                        <button
-                                            type="button"
-                                            x-on:click="$wire.confirmDelete({{ $transaction->id }})"
-                                            class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-600 transition-all hover:border-red-300 hover:bg-red-50 hover:text-red-700 dark:border-red-500/30 dark:bg-zinc-900/60 dark:text-red-400 dark:hover:bg-red-500/10"
-                                        >
-                                            <flux:icon.trash class="size-3.5" />
-                                            Hapus
-                                        </button>
-                                    @endif
                                 </div>
                             </td>
                         </tr>
@@ -539,16 +529,6 @@ new class extends Component {
                                 x-on:click="$wire.confirmVoid({{ $transaction->id }})"
                                 class="inline-flex size-9 items-center justify-center rounded-lg border border-rose-200 bg-white text-rose-600 transition-all hover:bg-rose-50 dark:border-rose-500/30 dark:bg-zinc-900 dark:text-rose-400"
                                 aria-label="Batalkan transaksi"
-                            >
-                                <flux:icon.trash class="size-4" />
-                            </button>
-                        @endif
-                        @if ($transaction->isVoided() && auth()->user()->hasRole('owner'))
-                            <button
-                                type="button"
-                                x-on:click="$wire.confirmDelete({{ $transaction->id }})"
-                                class="inline-flex size-9 items-center justify-center rounded-lg border border-red-200 bg-white text-red-600 transition-all hover:bg-red-50 dark:border-red-500/30 dark:bg-zinc-900 dark:text-red-400"
-                                aria-label="Hapus permanen transaksi"
                             >
                                 <flux:icon.trash class="size-4" />
                             </button>
