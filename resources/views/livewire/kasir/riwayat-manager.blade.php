@@ -440,7 +440,7 @@ new class extends Component {
                                             x-on:click="$wire.confirmVoid({{ $transaction->id }})"
                                             class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-2.5 py-1.5 text-xs font-medium text-rose-600 transition-all hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 dark:border-rose-500/30 dark:bg-zinc-900/60 dark:text-rose-400 dark:hover:bg-rose-500/10"
                                         >
-                                            <flux:icon.x-circle class="size-3.5" />
+                                            <flux:icon.trash class="size-3.5" />
                                             Batal
                                         </button>
                                     @endif
@@ -539,7 +539,7 @@ new class extends Component {
                                 class="inline-flex size-9 items-center justify-center rounded-lg border border-rose-200 bg-white text-rose-600 transition-all hover:bg-rose-50 dark:border-rose-500/30 dark:bg-zinc-900 dark:text-rose-400"
                                 aria-label="Batalkan transaksi"
                             >
-                                <flux:icon.x-circle class="size-4" />
+                                <flux:icon.trash class="size-4" />
                             </button>
                         @endif
                         @if ($transaction->isVoided() && auth()->user()->hasRole('owner'))
@@ -836,7 +836,7 @@ new class extends Component {
                 wire:click="voidTransaction"
             >
                 <div class="flex items-center gap-2">
-                    <flux:icon.x-circle class="size-4" />
+                    <flux:icon.trash class="size-4" />
                     <span>Konfirmasi Batalkan</span>
                 </div>
             </flux:button>
