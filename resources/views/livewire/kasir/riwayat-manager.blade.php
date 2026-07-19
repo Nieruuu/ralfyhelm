@@ -435,6 +435,7 @@ new class extends Component {
                                         <flux:icon.printer class="size-3.5" />
                                         Struk
                                     </button>
+                                    @if (!$transaction->isVoided() && auth()->user()->hasRole('owner'))
                                         <button
                                             type="button"
                                             x-on:click="$wire.confirmVoid({{ $transaction->id }})"
