@@ -89,6 +89,10 @@ new class extends Component {
                 />
                 <p class="text-xs text-zinc-500">Teks ini akan muncul di bagian bawah setiap struk penjualan.</p>
 
+                {{-- Dummy Mode --}}
+                <div class="pt-2">
+                    <flux:switch wire:model="dummyMode" label="Mode Dummy" description="Aktifkan fitur uji coba tanpa mengurangi stok asli" />
+                </div>
 
                 {{-- Preview --}}
                 <div class="bg-zinc-50 dark:bg-zinc-800 p-4 rounded-lg border dark:border-zinc-700">
