@@ -11,6 +11,10 @@ use Laravel\Fortify\Contracts\RedirectsIfTwoFactorAuthenticatable as RedirectsIf
 use Laravel\Fortify\Events\TwoFactorAuthenticationDisabled;
 use Laravel\Fortify\Features;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
 describe('Trusted device integration', function () {
     it('binds custom redirect if two factor authenticatable action', function () {
         $resolved = app(RedirectsIfTwoFactorAuthenticatableContract::class);
