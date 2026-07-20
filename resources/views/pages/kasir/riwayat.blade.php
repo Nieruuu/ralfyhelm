@@ -21,7 +21,7 @@
                 </h1>
                 <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
                     @if (auth()->user()->hasRole('kasir'))
-                        Lihat dan cetak ulang struk transaksi Anda.
+                        Lihat dan cetak ulang struk transaksi di cabang Anda.
                     @else
                         Lihat, filter, dan cetak ulang semua struk transaksi dari seluruh cabang.
                     @endif

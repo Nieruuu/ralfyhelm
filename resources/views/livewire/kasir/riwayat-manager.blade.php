@@ -209,9 +209,9 @@ new class extends Component {
             ->when($this->filterDateTo, fn ($q) => $q->whereDate('created_at', '<=', $this->filterDateTo))
             ->when($this->filterPaymentMethod, fn ($q) => $q->where('payment_method', $this->filterPaymentMethod));
 
-        // Authorization: kasir hanya lihat transaksi sendiri, owner lihat semua
+        // Authorization: kasir lihat transaksi di cabangnya, owner lihat semua
         if (auth()->user()->hasRole('kasir')) {
-            $query->where('user_id', auth()->id());
+            $query->where('store_id', auth()->user()->store_id);
         }
 
         return $query->orderBy('created_at', 'desc')->paginate(20);
@@ -226,7 +226,7 @@ new class extends Component {
             ->find($this->selectedTransactionId);
 
         // Authorization check
-        if ($transaction && auth()->user()->hasRole('kasir') && $transaction->user_id !== auth()->id()) {
+        if ($transaction && auth()->user()->hasRole('kasir') && $transaction->store_id !== auth()->user()->store_id) {
             return null;
         }
 
@@ -247,8 +247,8 @@ new class extends Component {
     {
         $transaction = Transaction::find($transactionId);
 
-        // Authorization: kasir hanya bisa lihat transaksi sendiri
-        if (auth()->user()->hasRole('kasir') && $transaction->user_id !== auth()->id()) {
+        // Authorization: kasir hanya bisa lihat transaksi di cabangnya
+        if (auth()->user()->hasRole('kasir') && $transaction->store_id !== auth()->user()->store_id) {
             Flux::toast(variant: 'danger', text: 'Anda tidak memiliki akses ke transaksi ini!');
             return;
         }
