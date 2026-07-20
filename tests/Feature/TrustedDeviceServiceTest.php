@@ -26,7 +26,7 @@ describe('TrustedDeviceService', function () {
         // Retrieve the raw token from the queued cookie
         $queuedCookies = \Illuminate\Support\Facades\Cookie::getQueuedCookies();
         $queuedCookie = collect($queuedCookies)
-            ->first(fn ($c) => $c->getName() === TrustedDeviceService::COOKIE_NAME);
+            ->first(fn ($c) => $c->getName() === $this->service->cookieName($this->user));
 
         expect($queuedCookie)->not->toBeNull();
 
@@ -37,7 +37,7 @@ describe('TrustedDeviceService', function () {
 
         // Validate with a new request carrying the cookie
         $request2 = Request::create('/login', 'POST', [], [
-            TrustedDeviceService::COOKIE_NAME => $device->id . '|' . $rawToken,
+            $this->service->cookieName($this->user) => $device->id . '|' . $rawToken,
         ], [], [
             'HTTP_USER_AGENT' => 'Chrome/120.0 Windows NT 10.0',
             'REMOTE_ADDR' => '127.0.0.1',
@@ -53,7 +53,7 @@ describe('TrustedDeviceService', function () {
         $device = $this->user->trustedDevices()->first();
 
         $request = Request::create('/login', 'POST', [], [
-            TrustedDeviceService::COOKIE_NAME => $device->id . '|' . 'tampered-token',
+            $this->service->cookieName($this->user) => $device->id . '|' . 'tampered-token',
         ]);
 
         expect($this->service->validateCookie($this->user, $request))->toBeNull();
@@ -84,8 +84,8 @@ describe('TrustedDeviceService', function () {
         $device = $this->user->trustedDevices()->first();
 
         // Simulate cookie on global request
-        request()->cookies->set(TrustedDeviceService::COOKIE_NAME, $device->id . '|abc123');
+        request()->cookies->set($this->service->cookieName($this->user), $device->id . '|abc123');
 
-        expect($this->service->currentDeviceId())->toBe($device->id);
+        expect($this->service->currentDeviceId($this->user))->toBe($device->id);
     });
 });

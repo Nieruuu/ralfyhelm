@@ -10,14 +10,17 @@ use Illuminate\Support\Str;
 
 class TrustedDeviceService
 {
-    public const COOKIE_NAME = 'trusted_device';
+    public function cookieName(User $user): string
+    {
+        return 'trusted_device_' . $user->getKey();
+    }
 
     /**
      * Validate the trusted_device cookie against the database.
      */
     public function validateCookie(User $user, Request $request): ?TrustedDevice
     {
-        $cookieValue = $request->cookie(self::COOKIE_NAME);
+        $cookieValue = $request->cookie($this->cookieName($user));
 
         if (! $cookieValue || ! str_contains($cookieValue, '|')) {
             return null;
@@ -67,7 +70,7 @@ class TrustedDeviceService
         $cookieValue = $device->id . '|' . $rawToken;
 
         Cookie::queue(
-            self::COOKIE_NAME,
+            $this->cookieName($user),
             $cookieValue,
             minutes: 5 * 365 * 24 * 60, // 5 years
             path: config('session.path'),
@@ -81,9 +84,14 @@ class TrustedDeviceService
     /**
      * Get the current device ID from the cookie.
      */
-    public function currentDeviceId(): ?int
+    public function currentDeviceId(?User $user = null): ?int
     {
-        $cookieValue = request()->cookie(self::COOKIE_NAME);
+        $user = $user ?? auth()->user();
+        if (! $user) {
+            return null;
+        }
+
+        $cookieValue = request()->cookie($this->cookieName($user));
 
         if (! $cookieValue || ! str_contains($cookieValue, '|')) {
             return null;
@@ -107,12 +115,12 @@ class TrustedDeviceService
             return;
         }
 
-        $currentDeviceId = $this->currentDeviceId();
+        $currentDeviceId = $this->currentDeviceId($user);
 
         $device->delete();
 
         if ($currentDeviceId === $deviceId) {
-            Cookie::queue(Cookie::forget(self::COOKIE_NAME));
+            Cookie::queue(Cookie::forget($this->cookieName($user)));
         }
     }
 
@@ -122,7 +130,7 @@ class TrustedDeviceService
      */
     public function revokeAllExceptCurrent(User $user): void
     {
-        $currentDeviceId = $this->currentDeviceId();
+        $currentDeviceId = $this->currentDeviceId($user);
 
         TrustedDevice::where('user_id', $user->getKey())
             ->when($currentDeviceId, fn ($query) => $query->where('id', '!=', $currentDeviceId))
@@ -142,7 +150,7 @@ class TrustedDeviceService
     {
         TrustedDevice::where('user_id', $user->getKey())->delete();
 
-        Cookie::queue(Cookie::forget(self::COOKIE_NAME));
+        Cookie::queue(Cookie::forget($this->cookieName($user)));
     }
 
     /**

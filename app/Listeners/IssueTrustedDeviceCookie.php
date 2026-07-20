@@ -41,7 +41,7 @@ class IssueTrustedDeviceCookie
         // listener is also manually registered in AppServiceProvider —
         // so the Login event can trigger it twice per request. Skip the
         // second run to prevent duplicate rows in trusted_devices.
-        if (Cookie::hasQueued(TrustedDeviceService::COOKIE_NAME)) {
+        if (Cookie::hasQueued($service->cookieName($event->user))) {
             return;
         }
 
