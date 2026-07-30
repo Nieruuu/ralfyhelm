@@ -138,7 +138,6 @@ new class extends Component {
         return [
             'omset' => $totalOmset,
             'laba' => $totalLaba,
-            'margin' => $totalOmset > 0 ? round(($totalLaba / $totalOmset) * 100, 1) : 0,
         ];
     }
 
@@ -215,14 +214,13 @@ new class extends Component {
             'label' => $label,
             'omset' => $omset,
             'laba' => $laba,
-            'margin' => $omset > 0 ? round(($laba / $omset) * 100, 1) : 0,
         ];
     }
 }; ?>
 
 <div class="space-y-6">
     {{-- Summary Cards --}}
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div class="rh-card rh-animate-in p-5" style="animation-delay:0ms">
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
@@ -251,19 +249,6 @@ new class extends Component {
             </div>
         </div>
 
-        <div class="rh-card rh-animate-in p-5" style="animation-delay:60ms">
-            <div class="flex items-start justify-between gap-3">
-                <div class="min-w-0">
-                    <p class="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Margin Rata-rata</p>
-                    <p class="mt-2 truncate text-2xl font-semibold tracking-tight text-sky-600 dark:text-sky-400">
-                        {{ $this->summary['margin'] }}%
-                    </p>
-                </div>
-                <div class="flex size-10 items-center justify-center rounded-xl bg-sky-50 text-sky-600 ring-1 ring-sky-100 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/20">
-                    <flux:icon.chart-pie class="size-5" />
-                </div>
-            </div>
-        </div>
     </div>
 
     {{-- Filters --}}
@@ -407,7 +392,6 @@ new class extends Component {
                         <th class="py-3 pr-4 text-left font-medium text-zinc-500 dark:text-zinc-400">Periode</th>
                         <th class="py-3 px-4 text-right font-medium text-zinc-500 dark:text-zinc-400">Omset</th>
                         <th class="py-3 px-4 text-right font-medium text-zinc-500 dark:text-zinc-400">Laba</th>
-                        <th class="py-3 pl-4 text-right font-medium text-zinc-500 dark:text-zinc-400">Margin</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -425,24 +409,12 @@ new class extends Component {
                                 <span class="font-mono font-medium {{ $row->laba >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' }}">
                                     Rp {{ number_format($row->laba, 0, ',', '.') }}
                                 </span>
-                            </td>
-                            <td class="py-3 pl-4 text-right">
-                                <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold
-                                    {{ $row->margin >= 20
-                                        ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30'
-                                        : ($row->margin >= 10
-                                            ? 'bg-sky-50 text-sky-700 ring-1 ring-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/30'
-                                            : ($row->margin > 0
-                                                ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30'
-                                                : 'bg-rose-50 text-rose-700 ring-1 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/30')) }}">
-                                    <span class="size-1.5 rounded-full {{ $row->margin >= 20 ? 'bg-emerald-500' : ($row->margin >= 10 ? 'bg-sky-500' : ($row->margin > 0 ? 'bg-amber-500' : 'bg-rose-500')) }}"></span>
-                                    {{ $row->margin }}%
                                 </span>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="py-8 text-center text-zinc-500">
+                            <td colspan="3" class="py-8 text-center text-zinc-500">
                                 @if ($this->hasActiveFilter())
                                     Tidak ada data pada rentang yang dipilih
                                 @else
@@ -462,16 +434,6 @@ new class extends Component {
             <div class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-700 p-4 shadow-sm">
                 <div class="flex items-center justify-between mb-3">
                     <span class="font-medium text-sm">{{ $row->label }}</span>
-                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold
-                        {{ $row->margin >= 20
-                            ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30'
-                            : ($row->margin >= 10
-                                ? 'bg-sky-50 text-sky-700 ring-1 ring-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/30'
-                                : ($row->margin > 0
-                                    ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-500/30'
-                                    : 'bg-rose-50 text-rose-700 ring-1 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:ring-rose-500/30')) }}">
-                        {{ $row->margin }}%
-                    </span>
                 </div>
                 <div class="grid grid-cols-2 gap-3 text-sm">
                     <div>
@@ -540,7 +502,7 @@ new class extends Component {
                 </div>
             </div>
 
-            <div class="mt-5 grid grid-cols-3 gap-3 text-sm">
+            <div class="mt-5 grid grid-cols-2 gap-3 text-sm">
                 <div class="rounded border border-zinc-300 p-3">
                     <div class="text-xs uppercase text-zinc-500">Total Omset</div>
                     <div class="mt-1 font-mono font-bold">Rp {{ number_format($this->summary['omset'], 0, ',', '.') }}</div>
@@ -548,10 +510,6 @@ new class extends Component {
                 <div class="rounded border border-zinc-300 p-3">
                     <div class="text-xs uppercase text-zinc-500">Total Laba</div>
                     <div class="mt-1 font-mono font-bold">Rp {{ number_format($this->summary['laba'], 0, ',', '.') }}</div>
-                </div>
-                <div class="rounded border border-zinc-300 p-3">
-                    <div class="text-xs uppercase text-zinc-500">Margin</div>
-                    <div class="mt-1 font-mono font-bold">{{ $this->summary['margin'] }}%</div>
                 </div>
             </div>
 
@@ -561,7 +519,6 @@ new class extends Component {
                         <th class="border border-zinc-400 bg-zinc-100 px-3 py-2 text-left">Periode</th>
                         <th class="border border-zinc-400 bg-zinc-100 px-3 py-2 text-right">Omset</th>
                         <th class="border border-zinc-400 bg-zinc-100 px-3 py-2 text-right">Laba</th>
-                        <th class="border border-zinc-400 bg-zinc-100 px-3 py-2 text-right">Margin</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -570,11 +527,10 @@ new class extends Component {
                             <td class="border border-zinc-300 px-3 py-2">{{ $row->label }}</td>
                             <td class="border border-zinc-300 px-3 py-2 text-right font-mono">Rp {{ number_format($row->omset, 0, ',', '.') }}</td>
                             <td class="border border-zinc-300 px-3 py-2 text-right font-mono">Rp {{ number_format($row->laba, 0, ',', '.') }}</td>
-                            <td class="border border-zinc-300 px-3 py-2 text-right font-mono">{{ $row->margin }}%</td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="border border-zinc-300 px-3 py-8 text-center text-zinc-500">
+                            <td colspan="3" class="border border-zinc-300 px-3 py-8 text-center text-zinc-500">
                                 Tidak ada data untuk dicetak.
                             </td>
                         </tr>
